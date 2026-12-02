@@ -28,13 +28,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Breaking:** `setMonth(month)` now takes a 1-based month (1 = January), matching `getMonth()`. It used to take a 0-based month.
 - Comparisons without `onlyDate` all compare to the millisecond; `isAfter` used to compare to the second.
 - Removed the unused dayjs `isSameOrBefore` and `isSameOrAfter` plugins.
-- Switched the project from yarn to npm (`package-lock.json` replaces `yarn.lock`; scripts use `npm run`).
-- Moved ESLint to the flat config (`eslint.config.mjs`), replacing `.eslintrc`.
 
 ### Docs
 
 - Rewrote the README: quick start, API tables, `formatJalali` and parsing tokens, and development steps.
 - Added `CHANGELOG.md` and `CONTRIBUTING.md`.
+
+## [0.1.5] - 2025-12-17
+
+### Changed
+
+- Switched the project from yarn to npm (`package-lock.json` replaces `yarn.lock`; scripts use `npm run`).
+- Moved ESLint to the flat config (`eslint.config.mjs`), replacing `.eslintrc`.
 
 ## [0.1.4] - 2025-12-17
 
@@ -72,7 +77,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First release.
 
-[0.2.0]: https://github.com/Doolooper/DoDate/compare/v0.1.4...v0.2.0
+[0.2.0]: https://github.com/Doolooper/DoDate/compare/3f9675b...v0.2.0
+[0.1.5]: https://github.com/Doolooper/DoDate/compare/v0.1.4...3f9675b
 [0.1.4]: https://github.com/Doolooper/DoDate/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/Doolooper/DoDate/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/Doolooper/DoDate/compare/v0.1.1...v0.1.2
