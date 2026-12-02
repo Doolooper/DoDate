@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Breaking:** requires Node.js 22 or later (`engines.node` is `>=22`). Node 20 reached end of life in April 2026. CI tests Node 22 and 24.
 - **Breaking:** `weekOfYearJalali()` uses Saturday-to-Friday weeks, matching `dayOfWeekJalali()` (Saturday = 0) and the Iranian calendar. Week 1 is the week that contains 1 Farvardin, and week 2 starts on the first Saturday after it. It used to count 7-day blocks from 1 Farvardin, so weeks started on whatever weekday the year began with: 1402/01/05 (a Saturday) was in week 1, now week 2. The last week of a year is 53, or 54 in a leap year that starts on a Friday.
 - The package now includes the MIT `LICENSE` file.
 - README notes that DoDate registers three dayjs plugins on the shared dayjs instance.

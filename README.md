@@ -24,7 +24,7 @@ or
 yarn add @doolooper/dodate
 ```
 
-Requires Node.js 20 or later.
+Requires Node.js 22 or later.
 
 ## Quick start
 

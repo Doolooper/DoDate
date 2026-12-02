@@ -4,7 +4,7 @@ Thanks for helping with DoDate.
 
 ## Setup
 
-DoDate uses npm (there is a `package-lock.json`; please don't add a `yarn.lock`). The dev tools (mocha 12, eslint 10) need Node.js 20.19 or later.
+DoDate uses npm (there is a `package-lock.json`; please don't add a `yarn.lock`). Use Node.js 22 or later, the same as the package needs.
 
 ```shell
 npm install
@@ -27,7 +27,7 @@ npm run lint
 npm run format
 ```
 
-GitHub Actions runs these checks on Node 20, 22 and 24 for every pull request (see `.github/workflows/ci.yml`), plus:
+GitHub Actions runs these checks on Node 22 and 24 for every pull request (see `.github/workflows/ci.yml`), plus:
 
 - `npm run test:esm`: builds and imports the package by name through both entry points.
 - the tests in other time zones, since DoDate works in local time. To run one locally: `TZ=Asia/Tehran npm test` (also `America/Santiago`, `Pacific/Auckland`).
