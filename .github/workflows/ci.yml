@@ -39,8 +39,18 @@ jobs:
             - name: Check formatting
               run: npx prettier --check "src/**/*.ts" "test/**/*.ts"
 
-            - name: Test
+            - name: Test (UTC)
               run: npm test
+
+            # DoDate works in the local time zone: also run where Iranian users are, where DST
+            # switches at midnight (so some dates have no 00:00), and far east of UTC
+            - name: Test in other time zones
+              run: |
+                  for tz in Asia/Tehran America/Santiago Pacific/Auckland; do
+                      echo "::group::TZ=$tz"
+                      TZ=$tz npm test
+                      echo "::endgroup::"
+                  done
 
             - name: Test ESM and CommonJS entry points
               run: npm run test:esm
