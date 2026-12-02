@@ -27,7 +27,11 @@ npm run lint
 npm run format
 ```
 
-GitHub Actions runs the same checks (plus the build) on Node 20, 22 and 24 for every pull request; see `.github/workflows/ci.yml`.
+GitHub Actions runs these checks on Node 20, 22 and 24 for every pull request (see `.github/workflows/ci.yml`), plus:
+
+- `npm run test:esm`: builds and imports the package by name through both entry points.
+- the tests in other time zones, since DoDate works in local time. To run one locally: `TZ=Asia/Tehran npm test` (also `America/Santiago`, `Pacific/Auckland`).
+- `npm run coverage` (Node 24 only): fails if coverage drops below the minimums in `.c8rc.json`. Raise them when you add tests; the HTML report is in `coverage/lcov-report/`.
 
 - Add or update tests in `test/` for any behavior change.
 - Keep the class immutable: methods that change a value must return a new `DoDate` and must not modify `this.date` or the arguments.
@@ -39,7 +43,8 @@ GitHub Actions runs the same checks (plus the build) on Node 20, 22 and 24 for e
 - Use caret ranges (`^x.y.z`) for dependencies and dev dependencies, so consumers of the package can share one copy of `dayjs` and `jalaali-js` and patch/minor fixes are picked up.
 - Exception: `typescript` uses a tilde range (`~x.y.z`) because `@typescript-eslint` supports only a bounded TypeScript range. Raise it only when `@typescript-eslint` supports the new version.
 - `package-lock.json` pins the exact versions used in development; commit it with any dependency change.
-- `overrides` in `package.json` force patched `glob` / `minimatch` versions under mocha. When a mocha release depends on `glob` 14.0.6+ and `minimatch` 11.0.8+ itself, remove the override and check that `npm audit` stays clean.
+- `overrides` in `package.json` force patched `glob` / `minimatch` versions under mocha and under c8's `test-exclude`. When a release of either depends on `glob` 14.0.6+ and `minimatch` 11.0.8+ itself, remove its override and check that `npm audit` stays clean.
+- Dependabot (`.github/dependabot.yml`) opens weekly PRs: npm minor and patch updates grouped in one, majors separately, and GitHub Actions grouped. It skips TypeScript 6.1+ until typescript-eslint supports it.
 
 ## Releasing
 

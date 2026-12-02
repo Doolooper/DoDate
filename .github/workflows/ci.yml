@@ -54,3 +54,8 @@ jobs:
 
             - name: Test ESM and CommonJS entry points
               run: npm run test:esm
+
+            # same numbers on every Node version, so measure once; fails below the minimums in .c8rc.json
+            - name: Coverage
+              if: matrix.node == '24.x'
+              run: npm run coverage
