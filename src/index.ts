@@ -385,11 +385,15 @@ class DoDate {
     }
 
     /**
-     * @returns {number} number of jalali week in year
+     * Jalali weeks run from Saturday to Friday. Week 1 is the week that contains 1 Farvardin,
+     * so it can be shorter than 7 days; the weeks do not wrap into the next year.
+     * @returns {number} number of jalali week in year, starting at 1
      */
     public weekOfYearJalali(): number {
         const dayOfYear = this.dayOfYearJalali();
-        return Math.floor((dayOfYear + 6) / 7);
+        // weekday of 1 Farvardin, Saturday = 0
+        const firstDay = (((this.dayOfWeekJalali() - (dayOfYear - 1)) % 7) + 7) % 7;
+        return Math.floor((dayOfYear - 1 + firstDay) / 7) + 1;
     }
 
     /**

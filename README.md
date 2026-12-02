@@ -108,6 +108,7 @@ Also:
 
 - `getDate(): Date` returns a copy of the underlying `Date`.
 - `isValid(): boolean` returns `false` when the value could not be built from the input.
+- Weeks: `weekOfYear()` uses dayjs (weeks start on Sunday, and the last days of December can be week 1 of the next year). `weekOfYearJalali()` uses Saturday-to-Friday weeks: week 1 is the week that contains 1 Farvardin, so it can be shorter than 7 days, and the count does not wrap into the next year. The last week is 53, or 54 in a leap year that starts on a Friday (1399, 1416).
 
 ### Arithmetic
 

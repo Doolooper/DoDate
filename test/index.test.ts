@@ -416,6 +416,21 @@ describe("week of year", () => {
         const d7 = DoDate.fromJalali(1400, 8, 9);
         expect(d7.weekOfYearJalali()).to.be.equal(33);
     });
+
+    it("should start jalali weeks on Saturday", () => {
+        // 1402/01/01 is a Tuesday: week 1 is Tuesday to Friday, week 2 starts on Saturday 1402/01/05
+        expect(DoDate.fromJalali(1402, 1, 1).weekOfYearJalali()).to.equal(1);
+        expect(DoDate.fromJalali(1402, 1, 4).weekOfYearJalali()).to.equal(1);
+        expect(DoDate.fromJalali(1402, 1, 5).weekOfYearJalali()).to.equal(2);
+        expect(DoDate.fromJalali(1402, 1, 11).weekOfYearJalali()).to.equal(2);
+        expect(DoDate.fromJalali(1402, 1, 12).weekOfYearJalali()).to.equal(3);
+        // 1403/12/30, the last day of a leap year that starts on a Wednesday
+        expect(DoDate.fromJalali(1403, 12, 30).weekOfYearJalali()).to.equal(53);
+        // 1399 is a leap year that starts on a Friday, so its last day is in week 54
+        expect(DoDate.fromJalali(1399, 1, 1).weekOfYearJalali()).to.equal(1);
+        expect(DoDate.fromJalali(1399, 1, 2).weekOfYearJalali()).to.equal(2);
+        expect(DoDate.fromJalali(1399, 12, 30).weekOfYearJalali()).to.equal(54);
+    });
 });
 
 describe("day of year", () => {
