@@ -412,3 +412,98 @@ describe("json", () => {
         expect(JSON.stringify(d)).to.be.equal('"2010-02-01T10:10:10.000"');
     });
 });
+
+describe("sub gregorian", () => {
+    it("should sub days, months and years", () => {
+        const d = DoDate.fromDate(new Date(2019, 4, 10, 8, 30));
+        expect(d.subDays(3).getDate()).to.eql(new Date(2019, 4, 7, 8, 30));
+        expect(d.subMonths(5).getDate()).to.eql(new Date(2018, 11, 10, 8, 30));
+        expect(d.subYears(2).getDate()).to.eql(new Date(2017, 4, 10, 8, 30));
+    });
+});
+
+describe("jalali month arithmetic across years", () => {
+    const f = (d: DoDate) => d.formatJalali("YYYY/MM/DD");
+    it("should add jalali months ending in Esfand", () => {
+        expect(f(DoDate.fromJalali(1402, 12, 5).addJalaliMonths(12))).to.eq("1403/12/05");
+        expect(f(DoDate.fromJalali(1402, 6, 5).addJalaliMonths(6))).to.eq("1402/12/05");
+        expect(f(DoDate.fromJalali(1402, 6, 5).addJalaliMonths(-6))).to.eq("1401/12/05");
+    });
+    it("should sub jalali months ending in Esfand or crossing years", () => {
+        expect(f(DoDate.fromJalali(1402, 3, 5).subJalaliMonths(3))).to.eq("1401/12/05");
+        expect(f(DoDate.fromJalali(1402, 1, 5).subJalaliMonths(13))).to.eq("1400/12/05");
+        expect(f(DoDate.fromJalali(1402, 1, 5).subJalaliMonths(-2))).to.eq("1402/03/05");
+    });
+    it("should clamp the day to the length of the target month", () => {
+        expect(f(DoDate.fromJalali(1402, 6, 31).addJalaliMonths(1))).to.eq("1402/07/30");
+        expect(f(DoDate.fromJalali(1402, 1, 31).subJalaliMonths(2))).to.eq("1401/11/30");
+        expect(f(DoDate.fromJalali(1403, 12, 30).addJalaliYears(1))).to.eq("1404/12/29");
+        expect(f(DoDate.fromJalali(1403, 12, 30).subJalaliYears(1))).to.eq("1402/12/29");
+    });
+    it("should keep the time", () => {
+        const d = DoDate.fromJalali(1402, 12, 5, 9, 15, 20).addJalaliMonths(1);
+        expect(d.formatJalali("YYYY/MM/DD HH:mm:ss")).to.eq("1403/01/05 09:15:20");
+    });
+});
+
+describe("setters", () => {
+    it("setMonth should take a 1-based month", () => {
+        const d = DoDate.fromDate(new Date(2019, 0, 15));
+        expect(d.setMonth(4).getMonth()).to.eq(4);
+        expect(d.setMonth(4).getDay()).to.eq(15);
+    });
+    it("setDay should set the day of month", () => {
+        const d = DoDate.fromDate(new Date(2019, 0, 15));
+        expect(d.setDay(3).getDate()).to.eql(new Date(2019, 0, 3));
+    });
+    it("setters should not change the original", () => {
+        const d = DoDate.fromDate(new Date(2019, 0, 15));
+        d.setDay(3);
+        d.setMonth(5);
+        expect(d.getDate()).to.eql(new Date(2019, 0, 15));
+    });
+});
+
+describe("comparison with onlyDate", () => {
+    it("should ignore time without changing either value", () => {
+        const d1 = DoDate.fromJalali(1398, 1, 1, 10, 0, 0);
+        const d2 = DoDate.fromJalali(1398, 1, 1, 20, 0, 0);
+        const raw = new Date(2019, 2, 21, 23, 0, 0);
+        expect(d1.isEqual(d2, true)).to.eq(true);
+        expect(d1.isAfter(d2, true)).to.eq(false);
+        expect(d1.isBefore(d2, true)).to.eq(false);
+        expect(d1.isAfterOrEqual(d2, true)).to.eq(true);
+        expect(d1.isBeforeOrEqual(raw, true)).to.eq(true);
+        expect(d1.getDate().getHours()).to.eq(10);
+        expect(d2.getDate().getHours()).to.eq(20);
+        expect(raw.getHours()).to.eq(23);
+    });
+    it("should compare time when onlyDate is false", () => {
+        const d1 = DoDate.fromJalali(1398, 1, 1, 10, 0, 0);
+        const d2 = DoDate.fromJalali(1398, 1, 1, 20, 0, 0);
+        expect(d1.isBefore(d2)).to.eq(true);
+        expect(d2.isAfter(d1)).to.eq(true);
+        expect(d1.isEqual(d2)).to.eq(false);
+    });
+});
+
+describe("formatJalali 12-hour clock", () => {
+    it("should print 12 for midnight and noon and mark noon as PM", () => {
+        expect(DoDate.fromJalali(1402, 1, 1, 0, 5).formatJalali("hh:mm a")).to.eq("12:05 ق.ظ.");
+        expect(DoDate.fromJalali(1402, 1, 1, 12, 5).formatJalali("hh:mm a")).to.eq("12:05 ب.ظ.");
+        expect(DoDate.fromJalali(1402, 1, 1, 9, 5).formatJalali("hh:mm a")).to.eq("09:05 ق.ظ.");
+        expect(DoDate.fromJalali(1402, 1, 1, 14, 5).formatJalali("hh:mm a")).to.eq("02:05 ب.ظ.");
+    });
+});
+
+describe("invalid jalali input", () => {
+    it("should return an invalid DoDate instead of throwing", () => {
+        expect(DoDate.fromJalali(4000, 1, 1).isValid()).to.eq(false);
+        expect(DoDate.fromJalali(NaN, 1, 1).isValid()).to.eq(false);
+        expect(DoDate.parseJalali("1402/xx/01", "YYYY/MM/DD").isValid()).to.eq(false);
+        expect(DoDate.fromJalali(1403, 12, 30).isValid()).to.eq(true);
+    });
+    it("should still roll an out-of-range day over into the next month", () => {
+        expect(DoDate.fromJalali(1402, 7, 31).formatJalali("YYYY/MM/DD")).to.eq("1402/08/01");
+    });
+});

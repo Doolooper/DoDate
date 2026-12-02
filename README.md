@@ -1,94 +1,202 @@
 # DoDate
 
-[![Travis](https://img.shields.io/travis/com/doolooper/dodate?style=flat-square)](https://travis-ci.com/Doolooper/DoDate)
-[![npm](https://img.shields.io/npm/v/@doolooper/dodate?style=flat-square)](https://www.npmjs.com/package/@doolooper/dodate)
-![npm](https://img.shields.io/npm/l/@doolooper/dodate?style=flat-square)   
+[![Travis](https://img.shields.io/travis/com/doolooper/dodate?style=flat-square)](https://travis-ci.com/Doolooper/DoDate) [![npm](https://img.shields.io/npm/v/@doolooper/dodate?style=flat-square)](https://www.npmjs.com/package/@doolooper/dodate) ![npm](https://img.shields.io/npm/l/@doolooper/dodate?style=flat-square)
 
 ![npm](https://img.shields.io/npm/dt/@doolooper/dodate?style=flat-square) ![npm bundle size](https://img.shields.io/bundlephobia/min/@doolooper/dodate?style=flat-square) ![npm bundle size](https://img.shields.io/bundlephobia/minzip/@doolooper/dodate?style=flat-square) ![npm dependency](https://img.shields.io/librariesio/release/npm/@doolooper/dodate?style=flat-square)
 
-### A simple immutable solution to jalali/shamsi date without timezone
+### A simple immutable solution to Jalali/Shamsi dates, without time zones
 
-# :warning: if you use date with time zone you will get different results :boom:
+DoDate wraps a JavaScript `Date` and gives you Gregorian and Jalali (Shamsi / Persian) views of it side by side: getters, arithmetic, start/end of month, comparisons, parsing and formatting with Persian month and weekday names. Every method that changes a value returns a **new** `DoDate`.
 
-```ts
-DoDate.now();
-```
+It is built on [dayjs](https://day.js.org/) and [jalaali-js](https://github.com/jalaali/jalaali-js) and ships with TypeScript types.
+
+> [!WARNING] DoDate works in the **local time of the machine it runs on** and has no time zone support. If your dates carry a time zone, or the server and client are in different zones, you will get different results. :boom:
 
 ## Installation
 
 ```shell
-$ npm install @doolooper/dodate
+npm install @doolooper/dodate
 ```
 
 or
 
 ```shell
-$ yarn add @doolooper/dodate
+yarn add @doolooper/dodate
 ```
 
-## static methods
----
+Requires Node.js 20 or later.
 
--   `now(): DoDate`
--   `fromDate(date: Date): DoDate`
--   `fromJalali(year: number, month: number, day: number, hour: number = 0, minute: number = 0, second: number = 0): DoDate`
--   `parse(date: string, pattern: string = "YYYY-MM-DDTHH:mm:ss"): DoDate`
--   `parseJalali(date: string, pattern: string = "YYYY-MM-DDTHH:mm:ss"): DoDate`
--   `isLeapYear(date: Date | number): boolean`
--   `isLeapYearJalali(date: Date | number): boolean`
+## Quick start
 
-## methods
----
--   `getDate(): Date`
--   `getYear(): number`
--   `getYearJalali(): number`
--   `getMonth(): number`
--   `getMonthJalali(): number`
--   `getDay(): number`
--   `getDayJalali(): number`
--   `getHour(): number`
--   `getMinute(): number`
--   `getSecond(): number`
--   `isValid(): boolean`
--   `dayOfWeek(): number`
--   `dayOfWeekJalali(): number`
--   `dayOfYear(): number`
--   `dayOfYearJalali(): number`
--   `weekOfYear(): number`
--   `weekOfYearJalali(): number`
--   `addDays(days: number): DoDate`
--   `subDays(days: number): DoDate`
--   `addJalaliDays(days: number): DoDate`
--   `subJalaliDays(days: number): DoDate`
--   `addMonths(months: number): DoDate`
--   `subMonths(months: number): DoDate`
--   `addJalaliMonths(months: number): DoDate`
--   `subJalaliMonths(months: number): DoDate`
--   `addYears(years: number): DoDate`
--   `subYears(years: number): DoDate`
--   `addJalaliYears(years: number): DoDate`
--   `subJalaliYears(years: number): DoDate`
--   `startOfMonth(): DoDate`
--   `endOfMonth(): DoDate`
--   `startOfMonthJalali(): DoDate`
--   `endOfMonthJalali(): DoDate`
--   `isAfter(date: Date | DoDate, onlyDate: boolean = false): boolean`
--   `isAfterOrEqual(date: Date | DoDate, onlyDate: boolean = false): boolean`
--   `isBefore(date: Date | DoDate, onlyDate: boolean = false): boolean`
--   `isBeforeOrEqual(date: Date | DoDate, onlyDate: boolean = false): boolean`
--   `isEqual(date: Date | DoDate, onlyDate: boolean = false): boolean`
-- `format(pattern: string): string`
-- `formatJalali(pattern: string): string`
-- `isLeapYear(): boolean`
-- `isLeapYearJalali(): boolean`
-- `setYear(year: number): DoDate`
-- `setMonth(month: number): DoDate`
-- `setDay(day: number): DoDate`
-- `setJalaliYear(year: number): DoDate`
-- `setJalaliMonth(month: number): DoDate`
-- `setJalaliDay(day: number): DoDate`
-- `setHour(hour: number): DoDate`
-- `setMinute(minute: number): DoDate`
-- `setSecond(second: number): DoDate`
-- `toString(): string`
-- `toJSON(): string`
+```ts
+import DoDate from "@doolooper/dodate";
+
+const nowruz = DoDate.fromJalali(1402, 1, 1, 14, 30);
+
+nowruz.formatJalali("YYYY/MM/DD HH:mm"); // "1402/01/01 14:30"
+nowruz.formatJalali("dd D MMMM YYYY"); // "سه‌شنبه 1 فروردین 1402"
+nowruz.format("YYYY-MM-DD"); // "2023-03-21"
+nowruz.toString(); // "2023-03-21T14:30:00.000"
+
+nowruz.getYearJalali(); // 1402
+nowruz.getYear(); // 2023
+
+const nextMonth = nowruz.addJalaliMonths(1);
+nextMonth.formatJalali("YYYY/MM/DD"); // "1402/02/01"
+nowruz.formatJalali("YYYY/MM/DD"); // "1402/01/01" (unchanged)
+
+nowruz.endOfMonthJalali().formatJalali("YYYY/MM/DD"); // "1402/01/31"
+
+DoDate.parseJalali("1402/12/29", "YYYY/MM/DD").format("YYYY-MM-DD"); // "2024-03-19"
+DoDate.parse("2023-03-21 08:15", "YYYY-MM-DD HH:mm").formatJalali("YYYY-MM-DD HH:mm"); // "1402-01-01 08:15"
+
+JSON.stringify({ date: nowruz }); // '{"date":"2023-03-21T14:30:00.000"}'
+```
+
+## Conventions
+
+- **Months are 1-based** in every getter and in `fromJalali` (Farvardin = 1, January = 1).
+- **Gregorian vs Jalali:** methods without a suffix work on the Gregorian calendar; methods with `Jalali` in the name work on the Jalali calendar.
+- **Invalid input** (for example a string that does not match the pattern) does not throw. It returns a `DoDate` whose `isValid()` is `false` and whose getters return `0`.
+- **Default pattern** for `parse`, `parseJalali` and `toString` is `YYYY-MM-DDTHH:mm:ss`.
+
+## API
+
+### Creating a DoDate
+
+The constructor is private; use one of these static methods.
+
+| Method                                                                          | Description                    |
+| ------------------------------------------------------------------------------- | ------------------------------ |
+| `DoDate.now(): DoDate`                                                          | Current date and time.         |
+| `DoDate.fromDate(date: Date): DoDate`                                           | Wrap an existing `Date`.       |
+| `DoDate.fromJalali(year, month, day, hour = 0, minute = 0, second = 0): DoDate` | Build from Jalali parts.       |
+| `DoDate.parse(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`           | Parse a Gregorian date string. |
+| `DoDate.parseJalali(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`     | Parse a Jalali date string.    |
+
+### Static helpers
+
+| Method | Description |
+| --- | --- |
+| `DoDate.isLeapYear(date: Date \| number): boolean` | Is the Gregorian year (or the year of `date`) a leap year? |
+| `DoDate.isLeapYearJalali(date: Date \| number): boolean` | Is the Jalali year (or the Jalali year of `date`) a leap year? |
+
+### Getters
+
+| Gregorian      | Jalali               | Returns                                      |
+| -------------- | -------------------- | -------------------------------------------- |
+| `getYear()`    | `getYearJalali()`    | year                                         |
+| `getMonth()`   | `getMonthJalali()`   | month, 1–12                                  |
+| `getDay()`     | `getDayJalali()`     | day of month                                 |
+| `getHour()`    |                      | hour, 0–23                                   |
+| `getMinute()`  |                      | minute                                       |
+| `getSecond()`  |                      | second                                       |
+| `dayOfWeek()`  | `dayOfWeekJalali()`  | weekday: Sunday = 0 / Shanbeh (Saturday) = 0 |
+| `dayOfYear()`  | `dayOfYearJalali()`  | day of the year, starting at 1               |
+| `weekOfYear()` | `weekOfYearJalali()` | week of the year, starting at 1              |
+| `isLeapYear()` | `isLeapYearJalali()` | `true` if the current year is a leap year    |
+
+Also:
+
+- `getDate(): Date` returns the underlying `Date`.
+- `isValid(): boolean` returns `false` when the value could not be built from the input.
+
+### Arithmetic
+
+All return a new `DoDate`.
+
+| Gregorian                                 | Jalali                                                |
+| ----------------------------------------- | ----------------------------------------------------- |
+| `addDays(days)` / `subDays(days)`         | `addJalaliDays(days)` / `subJalaliDays(days)`         |
+| `addMonths(months)` / `subMonths(months)` | `addJalaliMonths(months)` / `subJalaliMonths(months)` |
+| `addYears(years)` / `subYears(years)`     | `addJalaliYears(years)` / `subJalaliYears(years)`     |
+| `startOfMonth()` / `endOfMonth()`         | `startOfMonthJalali()` / `endOfMonthJalali()`         |
+
+When adding or subtracting months or years would land on a day that does not exist in the target month, the day is clamped to the last day of that month (for example `1402/06/31` plus one Jalali month is `1402/07/30`, and Jan 31 plus one month is Feb 28). Arithmetic keeps the time of day.
+
+`startOfMonthJalali()` and `endOfMonthJalali()` return the first and last day of the Jalali month at `00:00:00`.
+
+### Setters
+
+All return a new `DoDate`. Months are 1-based and `setDay` / `setJalaliDay` set the day of the month.
+
+| Gregorian           | Jalali                  |
+| ------------------- | ----------------------- |
+| `setYear(year)`     | `setJalaliYear(year)`   |
+| `setMonth(month)`   | `setJalaliMonth(month)` |
+| `setDay(day)`       | `setJalaliDay(day)`     |
+| `setHour(hour)`     |                         |
+| `setMinute(minute)` |                         |
+| `setSecond(second)` |                         |
+
+### Comparison
+
+Each takes `(date: Date | DoDate, onlyDate = false)`. With `onlyDate = true` the time of day is ignored. Neither value is changed by the comparison.
+
+- `isAfter(date, onlyDate?)`
+- `isAfterOrEqual(date, onlyDate?)`
+- `isBefore(date, onlyDate?)`
+- `isBeforeOrEqual(date, onlyDate?)`
+- `isEqual(date, onlyDate?)`
+
+### Formatting and serialization
+
+- `format(pattern: string): string` formats the Gregorian date with [dayjs format tokens](https://day.js.org/docs/en/display/format).
+- `formatJalali(pattern: string): string` formats the Jalali date with the tokens below.
+- `toString(): string` returns the Gregorian local time as `YYYY-MM-DDTHH:mm:ss.000`.
+- `toJSON(): string` returns the same as `toString()`, so `JSON.stringify` works.
+
+#### `formatJalali` tokens
+
+| Token         | Output                                      | Example         |
+| ------------- | ------------------------------------------- | --------------- |
+| `YYYY`        | 4-digit year                                | `1402`          |
+| `YY`          | 2-digit year                                | `02`            |
+| `MMMM`, `MMM` | month name                                  | `فروردین`       |
+| `MM`          | month, zero-padded                          | `01`            |
+| `M`           | month                                       | `1`             |
+| `DD`          | day, zero-padded                            | `01`            |
+| `D`           | day                                         | `1`             |
+| `dd`          | weekday name                                | `سه‌شنبه`       |
+| `d`           | weekday short name                          | `س`             |
+| `HH`          | hour 0–23, zero-padded                      | `14`            |
+| `H`           | hour 0–23                                   | `14`            |
+| `hh`, `h`     | hour on a 12-hour clock (1–12), zero-padded | `02`            |
+| `mm`          | minute, zero-padded                         | `05`            |
+| `m`           | minute                                      | `5`             |
+| `ss`          | second, zero-padded                         | `09`            |
+| `s`           | second                                      | `9`             |
+| `a`           | AM/PM marker                                | `ق.ظ.` / `ب.ظ.` |
+
+Any other character is kept as is.
+
+#### Parsing tokens
+
+`parse` and `parseJalali` read values by their position in the pattern, so the input must have the same layout as the pattern (`"1402/01/05"` with `"YYYY/MM/DD"`, not `"1402/1/5"`).
+
+| Part   | Tokens                                                |
+| ------ | ----------------------------------------------------- |
+| year   | `YYYY`, `YY` (2-digit years take the current century) |
+| month  | `MM`, `M`                                             |
+| day    | `DD`, `D`                                             |
+| hour   | `HH`, `H`, `hh`, `h`                                  |
+| minute | `mm`, `m`                                             |
+| second | `ss`, `s`                                             |
+
+Year, month and day are required; time parts default to `0`.
+
+## Development
+
+```shell
+npm install
+npm test        # mocha + ts-node, tests in test/
+npm run lint    # eslint
+npm run format  # prettier
+npm run build   # compiles src/ to dist/
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the release steps and [CHANGELOG.md](CHANGELOG.md) for the release history.
+
+## License
+
+MIT
