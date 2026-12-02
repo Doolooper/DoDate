@@ -12,6 +12,7 @@ dayjs.extend(dayOfYear);
 type CalendarType = "jal" | "geo";
 
 const defaultFormat = "YYYY-MM-DDTHH:mm:ss";
+const JALALI_FORMAT_TOKENS = /\[([^\]]*)]|YYYY|YYY|YY|MMMM|MMM|MM|M|DD|D|dd|d|HH|H|hh|h|mm|m|ss|s|a/g;
 
 class DoDate {
     /**
@@ -581,34 +582,62 @@ class DoDate {
      * @returns {string} formatted date
      */
     public formatJalali(pattern: string): string {
+        if (!this.hasValidValue) {
+            return "Invalid Date";
+        }
         const [jy, jm, jd] = this.getJalali();
-        pattern = pattern.replace(/YYYY/g, `${jy}`);
-        pattern = pattern.replace(/YYY/g, `${jy}`);
-        pattern = pattern.replace(/YY/g, `${jy}`.slice(2));
-        pattern = pattern.replace(/MMMM/g, MONTH_NAMES[this.monthJalali - 1]);
-        pattern = pattern.replace(/MMM/g, MONTH_NAMES[this.monthJalali - 1]);
-        pattern = pattern.replace(/MM/g, zeroLeading(`${jm}`));
-        pattern = pattern.replace(/M/g, `${jm}`);
-        pattern = pattern.replace(/DD/g, zeroLeading(`${jd}`));
-        pattern = pattern.replace(/D/g, `${jd}`);
-        pattern = pattern.replace(/dd/g, WEEKDAY_NAMES[this.dayOfWeekJalali()]);
-        pattern = pattern.replace(/d/g, WEEKDAY_SHORT_NAMES[this.dayOfWeekJalali()]);
+        const weekday = this.dayOfWeekJalali();
+        const hour12 = this.hour % 12 || 12;
 
-        pattern = pattern.replace(/HH/g, zeroLeading(`${this.hour}`));
-        pattern = pattern.replace(/H/g, `${this.hour}`);
+        const token = (t: string): string => {
+            switch (t) {
+                case "YYYY":
+                case "YYY":
+                    return `${jy}`;
+                case "YY":
+                    return `${jy}`.slice(2);
+                case "MMMM":
+                case "MMM":
+                    return MONTH_NAMES[jm - 1];
+                case "MM":
+                    return zeroLeading(`${jm}`);
+                case "M":
+                    return `${jm}`;
+                case "DD":
+                    return zeroLeading(`${jd}`);
+                case "D":
+                    return `${jd}`;
+                case "dd":
+                    return WEEKDAY_NAMES[weekday];
+                case "d":
+                    return WEEKDAY_SHORT_NAMES[weekday];
+                case "HH":
+                    return zeroLeading(`${this.hour}`);
+                case "H":
+                    return `${this.hour}`;
+                case "hh":
+                case "h":
+                    return zeroLeading(`${hour12}`);
+                case "mm":
+                    return zeroLeading(`${this.minute}`);
+                case "m":
+                    return `${this.minute}`;
+                case "ss":
+                    return zeroLeading(`${this.second}`);
+                case "s":
+                    return `${this.second}`;
+                case "a":
+                    return this.hour >= 12 ? "ب.ظ." : "ق.ظ.";
+                default:
+                    return t;
+            }
+        };
 
-        const hour12 = zeroLeading(`${this.hour % 12 || 12}`);
-        pattern = pattern.replace(/hh/g, hour12);
-        pattern = pattern.replace(/h/g, hour12);
-
-        pattern = pattern.replace(/mm/g, zeroLeading(`${this.minute}`));
-        pattern = pattern.replace(/m/g, `${this.minute}`);
-
-        pattern = pattern.replace(/ss/g, zeroLeading(`${this.second}`));
-        pattern = pattern.replace(/s/g, `${this.second}`);
-
-        pattern = pattern.replace(/a/g, this.hour >= 12 ? "ب.ظ." : "ق.ظ.");
-        return pattern;
+        // one pass over the pattern, longest token first, so replaced text is never scanned again;
+        // text in [brackets] is copied without the brackets, like dayjs format()
+        return pattern.replace(JALALI_FORMAT_TOKENS, (match: string, escaped?: string) =>
+            escaped !== undefined ? escaped : token(match),
+        );
     }
 
     /**

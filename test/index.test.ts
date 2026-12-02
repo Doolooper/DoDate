@@ -527,3 +527,27 @@ describe("immutability", () => {
         expect(DoDate.fromDate("2023-01-01" as unknown as Date).isValid()).to.eq(false);
     });
 });
+
+describe("formatJalali literal text", () => {
+    const d = DoDate.fromJalali(1402, 1, 1, 14, 30, 5);
+    it("should keep letters that are not tokens", () => {
+        // like dayjs format(), letters that are tokens ("a" in "at") still need [brackets]
+        expect(d.formatJalali("YYYY-MM-DD at HH:mm")).to.eq("1402-01-01 ب.ظ.t 14:30");
+        expect(d.formatJalali("YYYY-MM-DD [at] HH:mm")).to.eq("1402-01-01 at 14:30");
+        expect(d.formatJalali("YYYY-MM-DDTHH:mm:ss")).to.eq("1402-01-01T14:30:05");
+        expect(d.formatJalali("روز D MMMM")).to.eq("روز 1 فروردین");
+    });
+    it("should copy text in [brackets] without the brackets", () => {
+        expect(d.formatJalali("[Date:] YYYY/MM/DD [at] HH:mm")).to.eq("Date: 1402/01/01 at 14:30");
+        expect(d.formatJalali("[YYYY] YYYY")).to.eq("YYYY 1402");
+        expect(d.formatJalali("[]YYYY")).to.eq("1402");
+    });
+    it("should treat a lone [ as text", () => {
+        expect(d.formatJalali("[YYYY")).to.eq("[1402");
+    });
+    it("should return Invalid Date for an invalid value, like format()", () => {
+        const invalid = DoDate.parseJalali("not a date");
+        expect(invalid.formatJalali("YYYY/MM/DD")).to.eq("Invalid Date");
+        expect(invalid.format("YYYY/MM/DD")).to.eq("Invalid Date");
+    });
+});
