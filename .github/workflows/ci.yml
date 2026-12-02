@@ -41,3 +41,6 @@ jobs:
 
             - name: Test
               run: npm test
+
+            - name: Test ESM and CommonJS entry points
+              run: npm run test:esm
