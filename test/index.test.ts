@@ -507,3 +507,23 @@ describe("invalid jalali input", () => {
         expect(DoDate.fromJalali(1402, 7, 31).formatJalali("YYYY/MM/DD")).to.eq("1402/08/01");
     });
 });
+
+describe("immutability", () => {
+    it("fromDate should not be affected by later changes to the input Date", () => {
+        const input = new Date(2023, 2, 21, 10, 0, 0);
+        const d = DoDate.fromDate(input);
+        input.setFullYear(1999);
+        expect(d.getDate()).to.eql(new Date(2023, 2, 21, 10, 0, 0));
+        expect(d.toString()).to.eq("2023-03-21T10:00:00.000");
+    });
+    it("changing the Date returned by getDate should not change the instance", () => {
+        const d = DoDate.fromJalali(1402, 1, 1, 10);
+        d.getDate().setFullYear(1999);
+        expect(d.getYear()).to.eq(2023);
+        expect(d.toString()).to.eq("2023-03-21T10:00:00.000");
+        expect(d.getDate()).to.not.equal(d.getDate());
+    });
+    it("non-Date input to fromDate should give an invalid DoDate", () => {
+        expect(DoDate.fromDate("2023-01-01" as unknown as Date).isValid()).to.eq(false);
+    });
+});

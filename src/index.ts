@@ -195,10 +195,11 @@ class DoDate {
     private hasValidValue: boolean;
 
     private constructor(input: Date = new Date()) {
-        this.date = input;
+        // keep a private copy so changes to the caller's Date can't reach this instance
+        this.date = input instanceof Date ? new Date(input.getTime()) : new Date(NaN);
         this.hasValidValue = this.isValidDate(this.date);
         if (this.hasValidValue) {
-            const tempDate = dayjs(input);
+            const tempDate = dayjs(this.date);
             const [jy, jm, jd] = this.getJalali();
 
             this.year = tempDate.year();
@@ -224,10 +225,10 @@ class DoDate {
     }
 
     /**
-     * @returns {Date} current value as date
+     * @returns {Date} a copy of the current value as date; changing it does not change this instance
      */
     public getDate(): Date {
-        return this.date;
+        return new Date(this.date.getTime());
     }
 
     /**
