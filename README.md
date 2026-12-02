@@ -53,12 +53,19 @@ DoDate.parse("2023-03-21 08:15", "YYYY-MM-DD HH:mm").formatJalali("YYYY-MM-DD HH
 JSON.stringify({ date: nowruz }); // '{"date":"2023-03-21T14:30:00.000"}'
 ```
 
+The default import works the same in TypeScript, bundlers and native Node ES modules. With CommonJS `require`, the class is on `.default`:
+
+```js
+const DoDate = require("@doolooper/dodate").default;
+```
+
 ## Conventions
 
 - **Months are 1-based** in every getter and in `fromJalali` (Farvardin = 1, January = 1).
 - **Gregorian vs Jalali:** methods without a suffix work on the Gregorian calendar; methods with `Jalali` in the name work on the Jalali calendar.
-- **Invalid input** (for example a string that does not match the pattern) does not throw. It returns a `DoDate` whose `isValid()` is `false` and whose getters return `0`.
+- **Invalid input** (for example a string that does not match the pattern) does not throw. It returns a `DoDate` whose `isValid()` is `false`, whose getters return `0`, and whose `format` / `formatJalali` return `"Invalid Date"`.
 - **Default pattern** for `parse`, `parseJalali` and `toString` is `YYYY-MM-DDTHH:mm:ss`.
+- **Immutable:** a `DoDate` keeps its own copy of the date. Changing the `Date` you passed to `fromDate`, or the one `getDate()` returns, does not change it.
 
 ## API
 
@@ -66,13 +73,13 @@ JSON.stringify({ date: nowruz }); // '{"date":"2023-03-21T14:30:00.000"}'
 
 The constructor is private; use one of these static methods.
 
-| Method                                                                          | Description                    |
-| ------------------------------------------------------------------------------- | ------------------------------ |
-| `DoDate.now(): DoDate`                                                          | Current date and time.         |
-| `DoDate.fromDate(date: Date): DoDate`                                           | Wrap an existing `Date`.       |
-| `DoDate.fromJalali(year, month, day, hour = 0, minute = 0, second = 0): DoDate` | Build from Jalali parts.       |
-| `DoDate.parse(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`           | Parse a Gregorian date string. |
-| `DoDate.parseJalali(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`     | Parse a Jalali date string.    |
+| Method                                                                          | Description                        |
+| ------------------------------------------------------------------------------- | ---------------------------------- |
+| `DoDate.now(): DoDate`                                                          | Current date and time.             |
+| `DoDate.fromDate(date: Date): DoDate`                                           | Wrap a copy of an existing `Date`. |
+| `DoDate.fromJalali(year, month, day, hour = 0, minute = 0, second = 0): DoDate` | Build from Jalali parts.           |
+| `DoDate.parse(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`           | Parse a Gregorian date string.     |
+| `DoDate.parseJalali(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`     | Parse a Jalali date string.        |
 
 ### Static helpers
 
@@ -98,7 +105,7 @@ The constructor is private; use one of these static methods.
 
 Also:
 
-- `getDate(): Date` returns the underlying `Date`.
+- `getDate(): Date` returns a copy of the underlying `Date`.
 - `isValid(): boolean` returns `false` when the value could not be built from the input.
 
 ### Arithmetic
@@ -168,7 +175,7 @@ Each takes `(date: Date | DoDate, onlyDate = false)`. With `onlyDate = true` the
 | `s`           | second                                      | `9`             |
 | `a`           | AM/PM marker                                | `ق.ظ.` / `ب.ظ.` |
 
-Any other character is kept as is.
+To print text that contains token letters, put it in square brackets: `formatJalali("YYYY/MM/DD [at] HH:mm")` gives `"1402/01/01 at 14:30"` (without brackets, the `a` in `at` would print the AM/PM marker). Any other character is kept as is.
 
 #### Parsing tokens
 

@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `formatJalali` supports `[escaped text]`, like dayjs `format()`: `"YYYY/MM/DD [at] HH:mm"` gives `"1402/01/01 at 14:30"`.
+
+### Fixed
+
+- `import DoDate from "@doolooper/dodate"` now works in native Node ES modules. It used to give an object, so users had to call `DoDate.default.now()`. The package has an `exports` map with an ES module entry point (`dist/index.mjs`, `dist/index.d.mts`); `require` is unchanged (`.default`), and `dist/*` deep imports still work.
+- `fromDate` and `getDate` copy the `Date`. Changing the `Date` passed in, or the one returned, used to change the `DoDate` and leave its getters out of sync.
+- `formatJalali` returns `"Invalid Date"` for an invalid value, like `format()`, instead of throwing.
+- `formatJalali` reads the pattern in a single pass instead of one replace per token. Token output is unchanged.
+
 ### Security
 
 - Dev only: `overrides` force mocha's `glob` to `^14.0.6` and `minimatch` to `^11.0.8`, fixing three moderate advisories ([GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)). mocha 12.0.3 still asks for the unpatched `glob@^13` / `minimatch@^10`. The published package was not affected.
