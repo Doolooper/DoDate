@@ -206,4 +206,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the release steps and [CHANGELOG.md](
 
 ## License
 
-MIT
+[MIT](LICENSE)
