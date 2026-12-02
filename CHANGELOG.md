@@ -24,7 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Dev dependencies updated and moved to caret ranges: eslint 10, `@eslint/js` 10 (now declared), typescript-eslint 8.74, mocha 12, chai 6.3, prettier 3.10, rimraf 6.1.4, eslint-config-prettier 10.1.9, eslint-plugin-prettier 5.5.7. TypeScript is on `~6.0.3` (typescript-eslint does not support TypeScript 6.1+ or 7 yet). `@types/jalaali-js` removed, since jalaali-js 2 ships its own types.
 - ESLint config rewritten as a native flat config, dropping the `FlatCompat` / `@eslint/eslintrc` shim.
 - `tsconfig.json`: `module` / `moduleResolution` moved from `CommonJS` / `node` to `Node20` / `Node16`, and dayjs is imported with default imports.
-- Travis CI runs on Node 22 and builds with npm.
+- CI moved from Travis to GitHub Actions (`.github/workflows/ci.yml`): lint, formatting check, tests and build on Node 20, 22 and 24 for every pull request and push to `main`.
 - **Breaking:** `setMonth(month)` now takes a 1-based month (1 = January), matching `getMonth()`. It used to take a 0-based month.
 - Comparisons without `onlyDate` all compare to the millisecond; `isAfter` used to compare to the second.
 - Removed the unused dayjs `isSameOrBefore` and `isSameOrAfter` plugins.

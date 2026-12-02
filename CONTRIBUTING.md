@@ -27,6 +27,8 @@ npm run lint
 npm run format
 ```
 
+GitHub Actions runs the same checks (plus the build) on Node 20, 22 and 24 for every pull request; see `.github/workflows/ci.yml`.
+
 - Add or update tests in `test/` for any behavior change.
 - Keep the class immutable: methods that change a value must return a new `DoDate` and must not modify `this.date` or the arguments.
 - Update the API section of `README.md` when you add, remove or change a public method.
