@@ -21,12 +21,23 @@
     },
     "repository": {
         "type": "git",
-        "url": "git@github.com:Doolooper/DoDate.git"
+        "url": "git+https://github.com/Doolooper/DoDate.git"
+    },
+    "homepage": "https://github.com/Doolooper/DoDate#readme",
+    "bugs": {
+        "url": "https://github.com/Doolooper/DoDate/issues"
     },
     "author": "Mahdi Harati <doolooper@outlook.com>",
     "keywords": [
+        "jalali",
         "shamsi",
-        "jalali"
+        "persian",
+        "solar-hijri",
+        "iran",
+        "calendar",
+        "date",
+        "immutable",
+        "typescript"
     ],
     "license": "MIT",
     "private": false,

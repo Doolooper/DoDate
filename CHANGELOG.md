@@ -17,6 +17,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `formatJalali` returns `"Invalid Date"` for an invalid value, like `format()`, instead of throwing.
 - `formatJalali` reads the pattern in a single pass instead of one replace per token. Token output is unchanged.
 
+### Changed
+
+- The package now includes the MIT `LICENSE` file.
+- `package.json`: `repository.url` in the `git+https://` form npm expects (no more auto-correct warning on publish), plus `homepage`, `bugs` and more keywords.
+
 ### Security
 
 - Dev only: `overrides` force mocha's `glob` to `^14.0.6` and `minimatch` to `^11.0.8`, fixing three moderate advisories ([GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)). mocha 12.0.3 still asks for the unpatched `glob@^13` / `minimatch@^10`. The published package was not affected.
