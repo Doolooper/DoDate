@@ -608,6 +608,19 @@ describe("jalali setters", () => {
     it("setJalaliDay past the end of the month should roll over, like setDay", () => {
         expect(f(DoDate.fromJalali(1402, 7, 1).setJalaliDay(31))).to.eq("1402/08/01 00:00:00");
     });
+    it("setJalaliYear should clamp 30 Esfand in a common year, like setYear", () => {
+        expect(f(DoDate.fromJalali(1403, 12, 30).setJalaliYear(1404))).to.eq("1404/12/29 00:00:00");
+    });
+    it("setJalaliMonth should clamp day 31 in a 30-day month, like setMonth", () => {
+        expect(f(DoDate.fromJalali(1402, 6, 31).setJalaliMonth(7))).to.eq("1402/07/30 00:00:00");
+        expect(f(DoDate.fromJalali(1402, 6, 31).setJalaliMonth(12))).to.eq("1402/12/29 00:00:00");
+    });
+    it("setJalaliMonth outside 1-12 should still roll over into the next or previous year", () => {
+        const g = (x: DoDate) => x.formatJalali("YYYY/MM/DD");
+        expect(g(DoDate.fromJalali(1402, 6, 15).setJalaliMonth(13))).to.eq(g(DoDate.fromJalali(1402, 13, 15)));
+        expect(g(DoDate.fromJalali(1402, 6, 15).setJalaliMonth(0))).to.eq(g(DoDate.fromJalali(1402, 0, 15)));
+        expect(g(DoDate.fromJalali(1402, 6, 15).setJalaliMonth(0))).to.match(/^1401\/12\//);
+    });
 });
 
 describe("formatJalali single-letter tokens", () => {

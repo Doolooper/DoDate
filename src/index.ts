@@ -688,7 +688,7 @@ class DoDate {
      * @returns {DoDate} return new value with year provided
      */
     public setJalaliYear(year: number): DoDate {
-        return DoDate.fromJalali(year, this.monthJalali, this.dayJalali, this.hour, this.minute, this.second);
+        return this.withJalali(year, this.monthJalali, this.dayJalali);
     }
 
     /**
@@ -696,7 +696,7 @@ class DoDate {
      * @returns {DoDate} return new value with month provided
      */
     public setJalaliMonth(month: number): DoDate {
-        return DoDate.fromJalali(this.yearJalali, month, this.dayJalali, this.hour, this.minute, this.second);
+        return this.withJalali(this.yearJalali, month, this.dayJalali);
     }
 
     /**
@@ -741,10 +741,10 @@ class DoDate {
 
     /**
      * build a new DoDate on the given jalali date, keeping the current time.
-     * the day is clamped to the length of the target month.
+     * the day is clamped to the length of the target month (months outside 1-12 still roll over).
      */
     private withJalali(year: number, month: number, day: number): DoDate {
-        const safeDay = Math.min(day, jalaali.jalaaliMonthLength(year, month));
+        const safeDay = month >= 1 && month <= 12 ? Math.min(day, jalaali.jalaaliMonthLength(year, month)) : day;
         return DoDate.fromJalali(year, month, safeDay, this.hour, this.minute, this.second);
     }
 
