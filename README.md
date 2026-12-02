@@ -66,6 +66,7 @@ const DoDate = require("@doolooper/dodate").default;
 - **Invalid input** (for example a string that does not match the pattern) does not throw. It returns a `DoDate` whose `isValid()` is `false`, whose getters return `0`, and whose `format` / `formatJalali` return `"Invalid Date"`.
 - **Default pattern** for `parse`, `parseJalali` and `toString` is `YYYY-MM-DDTHH:mm:ss`.
 - **Immutable:** a `DoDate` keeps its own copy of the date. Changing the `Date` you passed to `fromDate`, or the one `getDate()` returns, does not change it.
+- **Shared dayjs:** when DoDate loads, it registers the dayjs `isLeapYear`, `weekOfYear` and `dayOfYear` plugins with `dayjs.extend`. If your app also uses dayjs and npm installs a single copy, `.isLeapYear()`, `.week()` and `.dayOfYear()` become available on your dayjs too. DoDate does not change the dayjs locale or any other setting.
 
 ## API
 

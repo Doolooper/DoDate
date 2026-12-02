@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The package now includes the MIT `LICENSE` file.
+- README notes that DoDate registers three dayjs plugins on the shared dayjs instance.
 - `package.json`: `repository.url` in the `git+https://` form npm expects (no more auto-correct warning on publish), plus `homepage`, `bugs` and more keywords.
 
 ### Development
