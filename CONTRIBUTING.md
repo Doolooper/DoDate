@@ -39,6 +39,7 @@ GitHub Actions runs the same checks (plus the build) on Node 20, 22 and 24 for e
 - Use caret ranges (`^x.y.z`) for dependencies and dev dependencies, so consumers of the package can share one copy of `dayjs` and `jalaali-js` and patch/minor fixes are picked up.
 - Exception: `typescript` uses a tilde range (`~x.y.z`) because `@typescript-eslint` supports only a bounded TypeScript range. Raise it only when `@typescript-eslint` supports the new version.
 - `package-lock.json` pins the exact versions used in development; commit it with any dependency change.
+- `overrides` in `package.json` force patched `glob` / `minimatch` versions under mocha. When a mocha release depends on `glob` 14.0.6+ and `minimatch` 11.0.8+ itself, remove the override and check that `npm audit` stays clean.
 
 ## Releasing
 

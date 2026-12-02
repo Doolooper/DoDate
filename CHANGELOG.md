@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- Dev only: `overrides` force mocha's `glob` to `^14.0.6` and `minimatch` to `^11.0.8`, fixing three moderate advisories ([GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)). mocha 12.0.3 still asks for the unpatched `glob@^13` / `minimatch@^10`. The published package was not affected.
+
 ## [0.2.0] - 2026-12-02
 
 ### Fixed
@@ -77,6 +83,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First release.
 
+[Unreleased]: https://github.com/Doolooper/DoDate/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/Doolooper/DoDate/compare/3f9675b...v0.2.0
 [0.1.5]: https://github.com/Doolooper/DoDate/compare/v0.1.4...3f9675b
 [0.1.4]: https://github.com/Doolooper/DoDate/compare/v0.1.3...v0.1.4

@@ -41,6 +41,12 @@
         "ts-node": "^10.9.2",
         "typescript": "~6.0.3"
     },
+    "overrides": {
+        "mocha": {
+            "glob": "^14.0.6",
+            "minimatch": "^11.0.8"
+        }
+    },
     "scripts": {
         "clean": "rimraf ./dist",
         "build": "npm run clean && tsc",
