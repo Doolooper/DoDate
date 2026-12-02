@@ -1,4 +1,4 @@
-// Smoke test for the published entry points, run against the built dist/ (`npm run build` first).
+// Smoke test for the published entry points, run against dist/ (`npm run test:esm` builds it first).
 // It imports the package by its own name, so it goes through the "exports" map like a real user would.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

@@ -68,7 +68,7 @@
         "format": "prettier --write \"src/**/*.ts\"",
         "lint": "eslint \"src/**/*.ts\"",
         "test": "mocha -r ts-node/register test/**/*.test.ts",
-        "test:esm": "node test/esm.mjs",
+        "test:esm": "npm run build && node test/esm.mjs",
         "prepare": "npm run build",
         "prepublishOnly": "npm run test && npm run test:esm && npm run lint",
         "preversion": "npm run lint",
