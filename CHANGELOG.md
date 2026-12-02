@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `fromDate` and `getDate` copy the `Date`. Changing the `Date` passed in, or the one returned, used to change the `DoDate` and leave its getters out of sync.
 - `formatJalali` returns `"Invalid Date"` for an invalid value, like `format()`, instead of throwing.
 - `formatJalali` reads the pattern in a single pass instead of one replace per token. Token output is unchanged.
+- `setJalaliYear` and `setJalaliMonth` clamp the day to the target month, like `setYear` / `setMonth` and the Jalali `add*` methods. They used to roll over: `setJalaliYear(1404)` on 1403/12/30 gave 1405/01/01 (now 1404/12/29), and `setJalaliMonth(7)` on 1402/06/31 gave 1402/08/01 (now 1402/07/30). Months outside 1–12 still roll over into the next or previous year.
+- `parseJalali` with a 2-digit year (`YY`) could pick the wrong century in the first days of a Jalali year that starts one: just after Nowruz 1400, `"00/01/10"` parsed as 1300/01/10.
 
 ### Changed
 
@@ -26,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Dependabot config: weekly grouped npm and GitHub Actions update PRs.
 - CI also runs the tests in Asia/Tehran, America/Santiago and Pacific/Auckland, and checks coverage with c8 against minimums in `.c8rc.json`.
+- Tests for every public method; coverage minimums are lines/statements 99%, branches 98%, functions 100%.
 
 ### Security
 

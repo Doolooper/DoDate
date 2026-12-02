@@ -34,6 +34,12 @@ describe("add", () => {
 });
 
 describe("invalid", () => {
+    it("pattern without a month or day should give an invalid value", () => {
+        expect(DoDate.parse("2023", "YYYY").isValid()).to.eql(false);
+        expect(DoDate.parse("2023-05", "YYYY-MM").isValid()).to.eql(false);
+        expect(DoDate.parseJalali("1402-05", "YYYY-MM").isValid()).to.eql(false);
+    });
+
     it("invalid georgian parse", () => {
         const d = DoDate.parse("ABCD");
         expect(d.isValid()).to.eql(false);
