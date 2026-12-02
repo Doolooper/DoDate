@@ -646,4 +646,8 @@ describe("two-digit years", () => {
         at(new Date(2026, 11, 2)); // 1405/09/11
         expect(DoDate.parseJalali("02/01/01", "YY/MM/DD").formatJalali("YYYY/MM/DD")).to.eq("1402/01/01");
     });
+    it("parseJalali should use the right Jalali century just after Nowruz 1400", () => {
+        at(new Date(2021, 2, 25)); // 1400/01/05
+        expect(DoDate.parseJalali("00/01/10", "YY/MM/DD").formatJalali("YYYY/MM/DD")).to.eq("1400/01/10");
+    });
 });

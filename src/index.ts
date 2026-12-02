@@ -172,7 +172,7 @@ class DoDate {
         if (year.length < 4) {
             if (type === "jal") {
                 const d = new Date(Date.now());
-                const j = jalaali.toJalaali(+d.getFullYear(), +d.getMonth(), +d.getDate());
+                const j = jalaali.toJalaali(d.getFullYear(), d.getMonth() + 1, d.getDate());
                 year = this.setYearStr(j.jy, year);
             }
             if (type === "geo") {
