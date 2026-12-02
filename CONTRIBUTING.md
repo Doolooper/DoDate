@@ -48,8 +48,32 @@ GitHub Actions runs these checks on Node 22 and 24 for every pull request (see `
 
 ## Releasing
 
-Releases are made with `npm version`, which runs the lifecycle scripts in `package.json`:
+Pushing a version tag (`v1.2.3`) runs `.github/workflows/publish.yml`, which publishes to npm from GitHub Actions. It authenticates with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so there is no npm token in the repository, and npm attaches a [provenance statement](https://docs.npmjs.com/generating-provenance-statements) to each version.
 
-1.  Move the changelog entries to the new version and date.
-2.  Run `npm version patch` (or `minor` / `major`). This lints (`preversion`), formats `src/` (`version`), commits, tags `vX.Y.Z`, and pushes the commit and tag (`postversion`).
-3.  Run `npm publish`. `prepublishOnly` runs the tests and lint, and `prepare` builds `dist/`.
+### One-time setup (package owner)
+
+On npmjs.com, open the package's **Settings** → **Trusted Publisher**, choose **GitHub Actions**, and enter:
+
+- Organization or user: `Doolooper`
+- Repository: `DoDate`
+- Workflow filename: `publish.yml`
+- Environment: leave empty
+
+After the first release from the workflow works, you can also set **Publishing access** to "Require two-factor authentication and disallow tokens", so only the workflow (or you, with 2FA) can publish.
+
+### Each release
+
+1.  On a branch, move the `[Unreleased]` changelog entries under the new version and today's date, and update the links at the bottom.
+2.  Run `npm version <new-version> --no-git-tag-version` (for example `npm version 0.3.0 --no-git-tag-version`). This lints (`preversion`), formats `src/` (`version`), and updates `package.json` and `package-lock.json` without committing.
+3.  Commit, open a pull request, and merge it once CI passes.
+4.  Tag the merge commit on `main` and push the tag:
+
+    ```shell
+    git switch main && git pull
+    git tag v0.3.0
+    git push origin v0.3.0
+    ```
+
+5.  Watch the **Publish** workflow in the Actions tab. It checks that the tag matches the `package.json` version, runs the tests and lint (`prepublishOnly`), and publishes. Versions with a prerelease part (`0.3.0-beta.1`) are published under the `next` dist-tag instead of `latest`.
+
+If the workflow can't be used, `npm publish` from a clean checkout of the tag still works (it asks for your npm login and 2FA code).

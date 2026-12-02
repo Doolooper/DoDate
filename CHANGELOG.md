@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Development
 
+- Releases are published from GitHub Actions when a `v*` tag is pushed (`.github/workflows/publish.yml`), using npm trusted publishing with provenance. `npm version` no longer pushes (`postversion` removed); the release steps are in `CONTRIBUTING.md`.
 - Dependabot config: weekly grouped npm and GitHub Actions update PRs.
 - CI also runs the tests in Asia/Tehran, America/Santiago and Pacific/Auckland, and checks coverage with c8 against minimums in `.c8rc.json`.
 - Tests for every public method; coverage minimums are lines/statements 99%, branches 98%, functions 100%.
