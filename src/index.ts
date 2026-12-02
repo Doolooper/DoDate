@@ -12,6 +12,24 @@ dayjs.extend(dayOfYear);
 type CalendarType = "jal" | "geo";
 
 const defaultFormat = "YYYY-MM-DDTHH:mm:ss";
+const PARSE_TOKENS = /\[([^\]]*)]|YYYY|YY|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|a|A/;
+const PARSE_PARTS: { [token: string]: string } = {
+    YYYY: "year",
+    YY: "year",
+    MM: "month",
+    M: "month",
+    DD: "day",
+    D: "day",
+    HH: "hour",
+    H: "hour",
+    hh: "hour12",
+    h: "hour12",
+    mm: "minute",
+    m: "minute",
+    ss: "second",
+    s: "second",
+};
+const MERIDIEM = /^(a\.?m\.?|p\.?m\.?|ق\.?ظ\.?|ب\.?ظ\.?)/i;
 const JALALI_FORMAT_TOKENS = /\[([^\]]*)]|YYYY|YYY|YY|MMMM|MMM|MM|M|DD|D|dd|d|HH|H|hh|h|mm|m|ss|s|a/g;
 
 class DoDate {
@@ -107,66 +125,55 @@ class DoDate {
     }
 
     private static parseFormat(date: string, pattern: string, type: CalendarType): number[] {
-        const yearArray = ["YYYY", "YY"];
-        const monthArray = ["MM", "M"];
-        const dayArray = ["DD", "D"];
-        const fullHourArray = ["HH", "H"];
-        const hourArray = ["hh", "h"];
-        const minuteArray = ["mm", "m"];
-        const secondArray = ["ss", "s"];
+        // Walk the pattern and the input together. Two-letter tokens (YYYY, YY, MM, DD, HH, hh, mm, ss)
+        // need exactly that many digits; one-letter tokens (M, D, H, h, m, s) take 1 or 2 digits;
+        // a / A read an AM/PM marker. Any other pattern character, and [escaped] text, skips the same
+        // number of input characters, so "2019-01-15 22:12" still matches "YYYY-MM-DDTHH:mm".
+        // When the input ends early, the remaining parts stay unset (time defaults to 0).
+        const values: { [part: string]: string } = {};
+        let meridiem: "am" | "pm" | undefined;
+        let pos = 0;
+        let last = 0;
+        let match: RegExpExecArray | null;
+        const tokens = new RegExp(PARSE_TOKENS.source, "g");
 
-        let year: string = "";
-        let month: string = "";
-        let day: string = "";
-        let hour: string = "";
-        let minute: string = "";
-        let second: string = "";
+        const skip = (length: number) => {
+            pos += length;
+        };
 
-        yearArray.forEach((y) => {
-            const yearIndex = pattern.indexOf(y);
-            year = year === "" ? (year = yearIndex > -1 ? date.substring(yearIndex, yearIndex + y.length) : "") : year;
-        });
-        monthArray.forEach((m) => {
-            const monthIndex = pattern.indexOf(m);
-            month =
-                month === ""
-                    ? (month = monthIndex > -1 ? date.substring(monthIndex, monthIndex + m.length) : "")
-                    : month;
-        });
-        dayArray.forEach((d) => {
-            const dayIndex = pattern.indexOf(d);
-            day = day === "" ? (day = dayIndex > -1 ? date.substring(dayIndex, dayIndex + d.length) : "") : day;
-        });
-        fullHourArray.forEach((hourItem) => {
-            const hourIndex = pattern.indexOf(hourItem);
-            hour =
-                hour === ""
-                    ? (hour = hourIndex > -1 ? date.substring(hourIndex, hourIndex + hourItem.length) : "")
-                    : hour;
-        });
-        hourArray.forEach((hourItem) => {
-            const hourIndex = pattern.indexOf(hourItem);
-            hour =
-                hour === ""
-                    ? (hour = hourIndex > -1 ? date.substring(hourIndex, hourIndex + hourItem.length) : "")
-                    : hour;
-        });
-        minuteArray.forEach((m) => {
-            const minuteIndex = pattern.indexOf(m);
-            minute =
-                minute === ""
-                    ? (minute = minuteIndex > -1 ? date.substring(minuteIndex, minuteIndex + m.length) : "")
-                    : minute;
-        });
-        secondArray.forEach((s) => {
-            const secondIndex = pattern.indexOf(s);
-            second =
-                second === ""
-                    ? (second = secondIndex > -1 ? date.substring(secondIndex, secondIndex + s.length) : "")
-                    : second;
-        });
+        while ((match = tokens.exec(pattern)) !== null) {
+            skip(match.index - last);
+            last = match.index + match[0].length;
+            if (pos >= date.length) {
+                break;
+            }
+            if (match[1] !== undefined) {
+                skip(match[1].length);
+                continue;
+            }
+            const token = match[0];
+            const rest = date.slice(pos);
+            if (token === "a" || token === "A") {
+                const marker = MERIDIEM.exec(rest);
+                if (!marker) {
+                    return [];
+                }
+                meridiem = /^(p|ب)/i.test(marker[0]) ? "pm" : "am";
+                skip(marker[0].length);
+                continue;
+            }
+            const width = token.length === 1 ? "{1,2}" : `{${token.length}}`;
+            const digits = new RegExp(`^\\d${width}`).exec(rest);
+            if (!digits) {
+                return [];
+            }
+            values[PARSE_PARTS[token]] = digits[0];
+            skip(digits[0].length);
+        }
 
-        if (year === "" || month === "" || day === "") {
+        let { year } = values;
+        const { month, day } = values;
+        if (year === undefined || month === undefined || day === undefined) {
             return [];
         }
         if (year.length < 4) {
@@ -180,7 +187,11 @@ class DoDate {
                 year = this.setYearStr(d.getFullYear(), year);
             }
         }
-        return [+year, +month, +day, +hour, +minute, +second];
+        let hour = +(values.hour ?? values.hour12 ?? 0);
+        if (values.hour === undefined && values.hour12 !== undefined && meridiem !== undefined) {
+            hour = (hour % 12) + (meridiem === "pm" ? 12 : 0);
+        }
+        return [+year, +month, +day, hour, +(values.minute ?? 0), +(values.second ?? 0)];
     }
 
     private date: Date;

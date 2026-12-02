@@ -315,6 +315,41 @@ describe("parse date with format", () => {
         expect(d.formatJalali("YYYY/MM/DD hh:mm")).to.be.equal("1389/02/12 10:05");
         expect(d.formatJalali("YYYY/MM/DD HH:mm")).to.be.equal("1389/02/12 22:05");
     });
+    it("should read AM/PM with hh and h", () => {
+        expect(DoDate.parse("2023-03-21 02:30 PM", "YYYY-MM-DD hh:mm A").format("YYYY-MM-DD HH:mm")).to.equal(
+            "2023-03-21 14:30",
+        );
+        expect(DoDate.parse("2023-03-21 12:05 am", "YYYY-MM-DD hh:mm a").getHour()).to.equal(0);
+        expect(DoDate.parse("2023-03-21 12:05 p.m.", "YYYY-MM-DD hh:mm a").getHour()).to.equal(12);
+        expect(DoDate.parse("2023-03-21 9:05 AM", "YYYY-MM-DD h:mm A").getHour()).to.equal(9);
+        const j = DoDate.parseJalali("1402/01/05 08:15 ب.ظ.", "YYYY/MM/DD hh:mm a");
+        expect(j.formatJalali("YYYY/MM/DD HH:mm")).to.equal("1402/01/05 20:15");
+        expect(DoDate.parseJalali("1402/01/05 08:15 ق.ظ.", "YYYY/MM/DD hh:mm a").getHour()).to.equal(8);
+    });
+    it("should round-trip formatJalali output with a", () => {
+        const d = DoDate.fromJalali(1402, 7, 3, 17, 40);
+        const pattern = "YYYY/MM/DD hh:mm a";
+        expect(DoDate.parseJalali(d.formatJalali(pattern), pattern).isEqual(d)).to.equal(true);
+    });
+    it("should be invalid when the AM/PM marker is missing", () => {
+        expect(DoDate.parse("2023-03-21 02:30 XM", "YYYY-MM-DD hh:mm A").isValid()).to.equal(false);
+    });
+    it("should read unpadded values with single-letter tokens", () => {
+        expect(DoDate.parseJalali("1402/1/5", "YYYY/M/D").formatJalali("YYYY/MM/DD")).to.equal("1402/01/05");
+        expect(DoDate.parseJalali("1402/10/5", "YYYY/M/D").formatJalali("YYYY/MM/DD")).to.equal("1402/10/05");
+        expect(DoDate.parseJalali("1402/01/05", "YYYY/M/D").formatJalali("YYYY/MM/DD")).to.equal("1402/01/05");
+        expect(DoDate.parse("5/3/2023 7:4:9", "D/M/YYYY H:m:s").format("YYYY-MM-DD HH:mm:ss")).to.equal(
+            "2023-03-05 07:04:09",
+        );
+    });
+    it("should be invalid when the input does not match the pattern", () => {
+        expect(DoDate.parse("2023/3/21", "YYYY/MM/DD").isValid()).to.equal(false);
+        expect(DoDate.parse("19/05/02", "DD/MM/YYYY").isValid()).to.equal(false);
+        expect(DoDate.parse("2023-03-xx", "YYYY-MM-DD").isValid()).to.equal(false);
+    });
+    it("should skip [escaped] text in the pattern", () => {
+        expect(DoDate.parse("2023-03-21 at 14:30", "YYYY-MM-DD [at] HH:mm").format("HH:mm")).to.equal("14:30");
+    });
 });
 
 describe("comparison", () => {

@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `parse` and `parseJalali` read AM/PM with the `a` / `A` token (`am`, `pm`, `a.m.`, `p.m.`, `ق.ظ.`, `ب.ظ.`) and apply it to `hh` / `h`: `parse("2023-03-21 02:30 PM", "YYYY-MM-DD hh:mm A")` gives 14:30. The output of `formatJalali("... hh:mm a")` now parses back.
+- `parse` and `parseJalali` accept unpadded values for the one-letter tokens `M`, `D`, `H`, `h`, `m`, `s` (1 or 2 digits): `parseJalali("1402/1/5", "YYYY/M/D")` and `parseJalali("1402/10/5", "YYYY/M/D")` both work. Two-letter tokens still need exactly 2 digits (4 for `YYYY`).
+- `parse` and `parseJalali` skip `[escaped text]` in the pattern.
 - `formatJalali` supports `[escaped text]`, like dayjs `format()`: `"YYYY/MM/DD [at] HH:mm"` gives `"1402/01/01 at 14:30"`.
 
 ### Fixed
@@ -17,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `formatJalali` returns `"Invalid Date"` for an invalid value, like `format()`, instead of throwing.
 - `formatJalali` reads the pattern in a single pass instead of one replace per token. Token output is unchanged.
 - `setJalaliYear` and `setJalaliMonth` clamp the day to the target month, like `setYear` / `setMonth` and the Jalali `add*` methods. They used to roll over: `setJalaliYear(1404)` on 1403/12/30 gave 1405/01/01 (now 1404/12/29), and `setJalaliMonth(7)` on 1402/06/31 gave 1402/08/01 (now 1402/07/30). Months outside 1–12 still roll over into the next or previous year.
+- `parse` and `parseJalali` return an invalid `DoDate` when the input does not fit the pattern. They used to read characters by position and could return a wrong date, for example `parse("19/05/02", "DD/MM/YYYY")` gave 2002-05-19.
 - `parseJalali` with a 2-digit year (`YY`) could pick the wrong century in the first days of a Jalali year that starts one: just after Nowruz 1400, `"00/01/10"` parsed as 1300/01/10.
 
 ### Changed
