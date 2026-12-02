@@ -1,15 +1,11 @@
-import * as dayjs from "dayjs";
-import * as isLeapYear from "dayjs/plugin/isLeapYear";
-import * as weekOfYear from "dayjs/plugin/weekOfYear";
-import * as isSameOrBefore from "dayjs/plugin/isSameOrBefore";
-import * as isSameOrAfter from "dayjs/plugin/isSameOrAfter";
-import * as dayOfYear from "dayjs/plugin/dayOfYear";
+import dayjs from "dayjs";
+import isLeapYear from "dayjs/plugin/isLeapYear";
+import weekOfYear from "dayjs/plugin/weekOfYear";
+import dayOfYear from "dayjs/plugin/dayOfYear";
 import * as jalaali from "jalaali-js";
 import { MONTH_NAMES, WEEKDAY_NAMES, WEEKDAY_SHORT_NAMES, zeroLeading } from "./utils";
 
 dayjs.extend(isLeapYear);
-dayjs.extend(isSameOrBefore);
-dayjs.extend(isSameOrAfter);
 dayjs.extend(weekOfYear);
 dayjs.extend(dayOfYear);
 
@@ -50,8 +46,16 @@ class DoDate {
         minute: number = 0,
         second: number = 0,
     ): DoDate {
-        const x = jalaali.toGregorian(year, month, day);
-        return new DoDate(new Date(x.gy, x.gm - 1, x.gd, hour, minute, second));
+        if (![year, month, day].every(Number.isFinite)) {
+            return new DoDate(new Date(NaN));
+        }
+        try {
+            const x = jalaali.toGregorian(year, month, day);
+            return new DoDate(new Date(x.gy, x.gm - 1, x.gd, hour, minute, second));
+        } catch {
+            // jalaali-js throws a RangeError for years outside -61..3177
+            return new DoDate(new Date(NaN));
+        }
     }
 
     /**
@@ -71,9 +75,7 @@ class DoDate {
      */
     public static parseJalali(date: string, pattern: string = defaultFormat): DoDate {
         const [y, m, d, h, min, sec] = this.parseFormat(date, pattern, "jal");
-        const x = jalaali.toGregorian(y, m, d);
-        const outPut = new DoDate(new Date(x.gy, x.gm - 1, x.gd, h, min, sec));
-        return outPut;
+        return this.fromJalali(y, m, d, h, min, sec);
     }
 
     /**
@@ -390,7 +392,7 @@ class DoDate {
      * @returns new instance of DoDate with subbed value
      */
     public subDays(days: number): DoDate {
-        return new DoDate(dayjs(this.date).add(days, "day").toDate());
+        return new DoDate(dayjs(this.date).subtract(days, "day").toDate());
     }
 
     /**
@@ -428,7 +430,7 @@ class DoDate {
      * @returns {DoDate} new instance of DoDate with subbed value
      */
     public subMonths(months: number): DoDate {
-        return new DoDate(dayjs(this.date).add(months, "month").toDate());
+        return new DoDate(dayjs(this.date).subtract(months, "month").toDate());
     }
 
     /**
@@ -436,16 +438,10 @@ class DoDate {
      * @returns {DoDate} new instance of DoDate with added value
      */
     public addJalaliMonths(months: number): DoDate {
-        if (this.monthJalali + months > 12) {
-            const y = Math.floor((this.monthJalali + months) / 12);
-            const m = (this.monthJalali + months) % 12;
-            const newMonth = m;
-            const newYear = this.yearJalali + y;
-            return DoDate.fromJalali(newYear, newMonth, this.dayJalali, this.hour, this.minute, this.second);
-        } else {
-            const newMonth = this.monthJalali + months;
-            return DoDate.fromJalali(this.yearJalali, newMonth, this.dayJalali, this.hour, this.minute, this.second);
-        }
+        const total = this.yearJalali * 12 + (this.monthJalali - 1) + months;
+        const newYear = Math.floor(total / 12);
+        const newMonth = total - newYear * 12 + 1;
+        return this.withJalali(newYear, newMonth, this.dayJalali);
     }
 
     /**
@@ -453,16 +449,7 @@ class DoDate {
      * @returns {DoDate} new instance of DoDate with subbed value
      */
     public subJalaliMonths(months: number): DoDate {
-        if (this.monthJalali - months < 0) {
-            const y = Math.floor((this.monthJalali + months) / 12);
-            const m = Math.abs(months - this.monthJalali) % 12;
-            const newMonth = 12 - m;
-            const newYear = this.yearJalali - y;
-            return DoDate.fromJalali(newYear, newMonth, this.dayJalali, this.hour, this.minute, this.second);
-        } else {
-            const newMonth = this.monthJalali - months;
-            return DoDate.fromJalali(this.yearJalali, newMonth, this.dayJalali, this.hour, this.minute, this.second);
-        }
+        return this.addJalaliMonths(-months);
     }
 
     /**
@@ -478,7 +465,7 @@ class DoDate {
      * @returns {DoDate} new instance of DoDate with subbed value
      */
     public subYears(years: number): DoDate {
-        return new DoDate(dayjs(this.date).add(years, "year").toDate());
+        return new DoDate(dayjs(this.date).subtract(years, "year").toDate());
     }
 
     /**
@@ -486,8 +473,7 @@ class DoDate {
      * @returns {DoDate} new instance of DoDate with added value
      */
     public addJalaliYears(years: number): DoDate {
-        const newYear = this.yearJalali + years;
-        return DoDate.fromJalali(newYear, this.monthJalali, this.dayJalali, this.hour, this.minute, this.second);
+        return this.withJalali(this.yearJalali + years, this.monthJalali, this.dayJalali);
     }
 
     /**
@@ -495,8 +481,7 @@ class DoDate {
      * @returns {DoDate} new instance of DoDate with subbed value
      */
     public subJalaliYears(years: number): DoDate {
-        const newYear = this.yearJalali - years;
-        return DoDate.fromJalali(newYear, this.monthJalali, this.dayJalali, this.hour, this.minute, this.second);
+        return this.withJalali(this.yearJalali - years, this.monthJalali, this.dayJalali);
     }
 
     /**
@@ -531,109 +516,53 @@ class DoDate {
     }
 
     /**
-     * check whether is date after current date or not
+     * check whether current date is after the provided date
      * @param {(Date | DoDate)} date value to compare
      * @param {boolean} onlyDate only date part should be compared
-     * @returns {boolean}  if current date is greater than provided date
+     * @returns {boolean} true if current date is after the provided date
      */
     public isAfter(date: Date | DoDate, onlyDate: boolean = false): boolean {
-        const d1: Date = this.date;
-        let d2: Date | undefined;
-        if (date instanceof Date) {
-            d2 = date;
-        } else {
-            d2 = date.date;
-        }
-        if (onlyDate) {
-            d1.setHours(0, 0, 0, 0);
-            d2.setHours(0, 0, 0, 0);
-            return dayjs(d1).isAfter(dayjs(d2), "day");
-        }
-        return dayjs(d1).isAfter(dayjs(d2), "second");
+        return this.compare(date, onlyDate) > 0;
     }
 
     /**
-     * check whether is date after or equal to current date or not
-     * @param {(Date | DoDate)} date  value to compare
+     * check whether current date is after or equal to the provided date
+     * @param {(Date | DoDate)} date value to compare
      * @param {boolean} onlyDate only date part should be compared
      * @returns {boolean} true if current date is after or equal
      */
     public isAfterOrEqual(date: Date | DoDate, onlyDate: boolean = false): boolean {
-        const d1: Date = this.date;
-        let d2: Date | undefined;
-        if (date instanceof Date) {
-            d2 = date;
-        } else {
-            d2 = date.date;
-        }
-        if (onlyDate) {
-            d1.setHours(0, 0, 0, 0);
-            d2.setHours(0, 0, 0, 0);
-        }
-        return dayjs(d1).isSameOrAfter(dayjs(d2));
+        return this.compare(date, onlyDate) >= 0;
     }
 
     /**
-     * check whether is date before to current date or not
-     * @param {(Date | DoDate)} date  value to compare
+     * check whether current date is before the provided date
+     * @param {(Date | DoDate)} date value to compare
      * @param {boolean} onlyDate only date part should be compared
      * @returns {boolean} true if current date is before
      */
     public isBefore(date: Date | DoDate, onlyDate: boolean = false): boolean {
-        const d1: Date = this.date;
-        let d2: Date | undefined;
-        if (date instanceof Date) {
-            d2 = date;
-        } else {
-            d2 = date.date;
-        }
-        if (onlyDate) {
-            d1.setHours(0, 0, 0, 0);
-            d2.setHours(0, 0, 0, 0);
-        }
-        return dayjs(d1).isBefore(dayjs(d2));
+        return this.compare(date, onlyDate) < 0;
     }
 
     /**
-     * check whether is date before or equal to current date or not
-     * @param {(Date | DoDate)} date  value to compare
+     * check whether current date is before or equal to the provided date
+     * @param {(Date | DoDate)} date value to compare
      * @param {boolean} onlyDate only date part should be compared
      * @returns {boolean} true if current date is before or equal
      */
     public isBeforeOrEqual(date: Date | DoDate, onlyDate: boolean = false): boolean {
-        const d1: Date = this.date;
-        let d2: Date | undefined;
-        if (date instanceof Date) {
-            d2 = date;
-        } else {
-            d2 = date.date;
-        }
-        if (onlyDate) {
-            d1.setHours(0, 0, 0, 0);
-            d2.setHours(0, 0, 0, 0);
-        }
-        return dayjs(d1).isSameOrBefore(dayjs(d2));
+        return this.compare(date, onlyDate) <= 0;
     }
 
     /**
-     * check whether is date equal to current date or not
-     * @param {(Date | DoDate)} date  value to compare
+     * check whether current date is equal to the provided date
+     * @param {(Date | DoDate)} date value to compare
      * @param {boolean} onlyDate only date part should be compared
      * @returns {boolean} true if current date is equal
      */
     public isEqual(date: Date | DoDate, onlyDate: boolean = false): boolean {
-        const d1: Date = this.date;
-        let d2: Date | undefined;
-        if (date instanceof Date) {
-            d2 = date;
-        } else {
-            d2 = date.date;
-        }
-        if (onlyDate) {
-            d1.setHours(0, 0, 0, 0);
-            d2.setHours(0, 0, 0, 0);
-        }
-        return dayjs(d1).isSame(dayjs(d2));
+        return this.compare(date, onlyDate) === 0;
     }
 
     /**
@@ -667,14 +596,9 @@ class DoDate {
         pattern = pattern.replace(/HH/g, zeroLeading(`${this.hour}`));
         pattern = pattern.replace(/H/g, `${this.hour}`);
 
-        pattern = pattern.replace(
-            /hh/g,
-            this.hour > 12 ? zeroLeading(`${this.hour - 12}`) : zeroLeading(`${this.hour}`),
-        );
-        pattern = pattern.replace(
-            /h/g,
-            this.hour > 12 ? zeroLeading(`${this.hour - 12}`) : zeroLeading(`${this.hour}`),
-        );
+        const hour12 = zeroLeading(`${this.hour % 12 || 12}`);
+        pattern = pattern.replace(/hh/g, hour12);
+        pattern = pattern.replace(/h/g, hour12);
 
         pattern = pattern.replace(/mm/g, zeroLeading(`${this.minute}`));
         pattern = pattern.replace(/m/g, `${this.minute}`);
@@ -682,7 +606,7 @@ class DoDate {
         pattern = pattern.replace(/ss/g, zeroLeading(`${this.second}`));
         pattern = pattern.replace(/s/g, `${this.second}`);
 
-        pattern = pattern.replace(/a/g, this.hour > 12 ? "ب.ظ." : "ق.ظ.");
+        pattern = pattern.replace(/a/g, this.hour >= 12 ? "ب.ظ." : "ق.ظ.");
         return pattern;
     }
 
@@ -710,19 +634,23 @@ class DoDate {
     }
 
     /**
-     * @param {number} month the value to set
+     * @param {number} month the value to set, 1-12
      * @returns {DoDate} return new value with month provided
      */
     public setMonth(month: number): DoDate {
-        return new DoDate(dayjs(this.date).set("month", month).toDate());
+        return new DoDate(
+            dayjs(this.date)
+                .set("month", month - 1)
+                .toDate(),
+        );
     }
 
     /**
-     * @param {number} day the value to set
+     * @param {number} day the day of month to set
      * @returns {DoDate} return new value with day provided
      */
     public setDay(day: number): DoDate {
-        return new DoDate(dayjs(this.date).set("day", day).toDate());
+        return new DoDate(dayjs(this.date).set("date", day).toDate());
     }
 
     /**
@@ -779,6 +707,25 @@ class DoDate {
 
     public toJSON(): string {
         return this.toString();
+    }
+
+    /**
+     * build a new DoDate on the given jalali date, keeping the current time.
+     * the day is clamped to the length of the target month.
+     */
+    private withJalali(year: number, month: number, day: number): DoDate {
+        const safeDay = Math.min(day, jalaali.jalaaliMonthLength(year, month));
+        return DoDate.fromJalali(year, month, safeDay, this.hour, this.minute, this.second);
+    }
+
+    /**
+     * @returns {number} negative, zero or positive when current value is before, equal to or after the provided one
+     */
+    private compare(date: Date | DoDate, onlyDate: boolean): number {
+        const unit = onlyDate ? "day" : "millisecond";
+        const d1 = dayjs(this.date).startOf(unit);
+        const d2 = dayjs(date instanceof Date ? date : date.date).startOf(unit);
+        return d1.valueOf() - d2.valueOf();
     }
 
     private getJalali(): number[] {
