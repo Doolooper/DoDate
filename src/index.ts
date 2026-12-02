@@ -12,6 +12,25 @@ dayjs.extend(dayOfYear);
 type CalendarType = "jal" | "geo";
 
 const defaultFormat = "YYYY-MM-DDTHH:mm:ss";
+const PARSE_TOKENS = /\[([^\]]*)]|YYYY|YY|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|a|A/;
+const PARSE_PARTS: { [token: string]: string } = {
+    YYYY: "year",
+    YY: "year",
+    MM: "month",
+    M: "month",
+    DD: "day",
+    D: "day",
+    HH: "hour",
+    H: "hour",
+    hh: "hour12",
+    h: "hour12",
+    mm: "minute",
+    m: "minute",
+    ss: "second",
+    s: "second",
+};
+const MERIDIEM = /^(a\.?m\.?|p\.?m\.?|ق\.?ظ\.?|ب\.?ظ\.?)/i;
+const JALALI_FORMAT_TOKENS = /\[([^\]]*)]|YYYY|YYY|YY|MMMM|MMM|MM|M|DD|D|dd|d|HH|H|hh|h|mm|m|ss|s|a/g;
 
 class DoDate {
     /**
@@ -106,72 +125,61 @@ class DoDate {
     }
 
     private static parseFormat(date: string, pattern: string, type: CalendarType): number[] {
-        const yearArray = ["YYYY", "YY"];
-        const monthArray = ["MM", "M"];
-        const dayArray = ["DD", "D"];
-        const fullHourArray = ["HH", "H"];
-        const hourArray = ["hh", "h"];
-        const minuteArray = ["mm", "m"];
-        const secondArray = ["ss", "s"];
+        // Walk the pattern and the input together. Two-letter tokens (YYYY, YY, MM, DD, HH, hh, mm, ss)
+        // need exactly that many digits; one-letter tokens (M, D, H, h, m, s) take 1 or 2 digits;
+        // a / A read an AM/PM marker. Any other pattern character, and [escaped] text, skips the same
+        // number of input characters, so "2019-01-15 22:12" still matches "YYYY-MM-DDTHH:mm".
+        // When the input ends early, the remaining parts stay unset (time defaults to 0).
+        const values: { [part: string]: string } = {};
+        let meridiem: "am" | "pm" | undefined;
+        let pos = 0;
+        let last = 0;
+        let match: RegExpExecArray | null;
+        const tokens = new RegExp(PARSE_TOKENS.source, "g");
 
-        let year: string = "";
-        let month: string = "";
-        let day: string = "";
-        let hour: string = "";
-        let minute: string = "";
-        let second: string = "";
+        const skip = (length: number) => {
+            pos += length;
+        };
 
-        yearArray.forEach((y) => {
-            const yearIndex = pattern.indexOf(y);
-            year = year === "" ? (year = yearIndex > -1 ? date.substring(yearIndex, yearIndex + y.length) : "") : year;
-        });
-        monthArray.forEach((m) => {
-            const monthIndex = pattern.indexOf(m);
-            month =
-                month === ""
-                    ? (month = monthIndex > -1 ? date.substring(monthIndex, monthIndex + m.length) : "")
-                    : month;
-        });
-        dayArray.forEach((d) => {
-            const dayIndex = pattern.indexOf(d);
-            day = day === "" ? (day = dayIndex > -1 ? date.substring(dayIndex, dayIndex + d.length) : "") : day;
-        });
-        fullHourArray.forEach((hourItem) => {
-            const hourIndex = pattern.indexOf(hourItem);
-            hour =
-                hour === ""
-                    ? (hour = hourIndex > -1 ? date.substring(hourIndex, hourIndex + hourItem.length) : "")
-                    : hour;
-        });
-        hourArray.forEach((hourItem) => {
-            const hourIndex = pattern.indexOf(hourItem);
-            hour =
-                hour === ""
-                    ? (hour = hourIndex > -1 ? date.substring(hourIndex, hourIndex + hourItem.length) : "")
-                    : hour;
-        });
-        minuteArray.forEach((m) => {
-            const minuteIndex = pattern.indexOf(m);
-            minute =
-                minute === ""
-                    ? (minute = minuteIndex > -1 ? date.substring(minuteIndex, minuteIndex + m.length) : "")
-                    : minute;
-        });
-        secondArray.forEach((s) => {
-            const secondIndex = pattern.indexOf(s);
-            second =
-                second === ""
-                    ? (second = secondIndex > -1 ? date.substring(secondIndex, secondIndex + s.length) : "")
-                    : second;
-        });
+        while ((match = tokens.exec(pattern)) !== null) {
+            skip(match.index - last);
+            last = match.index + match[0].length;
+            if (pos >= date.length) {
+                break;
+            }
+            if (match[1] !== undefined) {
+                skip(match[1].length);
+                continue;
+            }
+            const token = match[0];
+            const rest = date.slice(pos);
+            if (token === "a" || token === "A") {
+                const marker = MERIDIEM.exec(rest);
+                if (!marker) {
+                    return [];
+                }
+                meridiem = /^(p|ب)/i.test(marker[0]) ? "pm" : "am";
+                skip(marker[0].length);
+                continue;
+            }
+            const width = token.length === 1 ? "{1,2}" : `{${token.length}}`;
+            const digits = new RegExp(`^\\d${width}`).exec(rest);
+            if (!digits) {
+                return [];
+            }
+            values[PARSE_PARTS[token]] = digits[0];
+            skip(digits[0].length);
+        }
 
-        if (year === "" || month === "" || day === "") {
+        let { year } = values;
+        const { month, day } = values;
+        if (year === undefined || month === undefined || day === undefined) {
             return [];
         }
         if (year.length < 4) {
             if (type === "jal") {
                 const d = new Date(Date.now());
-                const j = jalaali.toJalaali(+d.getFullYear(), +d.getMonth(), +d.getDate());
+                const j = jalaali.toJalaali(d.getFullYear(), d.getMonth() + 1, d.getDate());
                 year = this.setYearStr(j.jy, year);
             }
             if (type === "geo") {
@@ -179,7 +187,11 @@ class DoDate {
                 year = this.setYearStr(d.getFullYear(), year);
             }
         }
-        return [+year, +month, +day, +hour, +minute, +second];
+        let hour = +(values.hour ?? values.hour12 ?? 0);
+        if (values.hour === undefined && values.hour12 !== undefined && meridiem !== undefined) {
+            hour = (hour % 12) + (meridiem === "pm" ? 12 : 0);
+        }
+        return [+year, +month, +day, hour, +(values.minute ?? 0), +(values.second ?? 0)];
     }
 
     private date: Date;
@@ -195,10 +207,11 @@ class DoDate {
     private hasValidValue: boolean;
 
     private constructor(input: Date = new Date()) {
-        this.date = input;
+        // keep a private copy so changes to the caller's Date can't reach this instance
+        this.date = input instanceof Date ? new Date(input.getTime()) : new Date(NaN);
         this.hasValidValue = this.isValidDate(this.date);
         if (this.hasValidValue) {
-            const tempDate = dayjs(input);
+            const tempDate = dayjs(this.date);
             const [jy, jm, jd] = this.getJalali();
 
             this.year = tempDate.year();
@@ -224,10 +237,10 @@ class DoDate {
     }
 
     /**
-     * @returns {Date} current value as date
+     * @returns {Date} a copy of the current value as date; changing it does not change this instance
      */
     public getDate(): Date {
-        return this.date;
+        return new Date(this.date.getTime());
     }
 
     /**
@@ -372,11 +385,15 @@ class DoDate {
     }
 
     /**
-     * @returns {number} number of jalali week in year
+     * Jalali weeks run from Saturday to Friday. Week 1 is the week that contains 1 Farvardin,
+     * so it can be shorter than 7 days; the weeks do not wrap into the next year.
+     * @returns {number} number of jalali week in year, starting at 1
      */
     public weekOfYearJalali(): number {
         const dayOfYear = this.dayOfYearJalali();
-        return Math.floor((dayOfYear + 6) / 7);
+        // weekday of 1 Farvardin, Saturday = 0
+        const firstDay = (((this.dayOfWeekJalali() - (dayOfYear - 1)) % 7) + 7) % 7;
+        return Math.floor((dayOfYear - 1 + firstDay) / 7) + 1;
     }
 
     /**
@@ -580,34 +597,62 @@ class DoDate {
      * @returns {string} formatted date
      */
     public formatJalali(pattern: string): string {
+        if (!this.hasValidValue) {
+            return "Invalid Date";
+        }
         const [jy, jm, jd] = this.getJalali();
-        pattern = pattern.replace(/YYYY/g, `${jy}`);
-        pattern = pattern.replace(/YYY/g, `${jy}`);
-        pattern = pattern.replace(/YY/g, `${jy}`.slice(2));
-        pattern = pattern.replace(/MMMM/g, MONTH_NAMES[this.monthJalali - 1]);
-        pattern = pattern.replace(/MMM/g, MONTH_NAMES[this.monthJalali - 1]);
-        pattern = pattern.replace(/MM/g, zeroLeading(`${jm}`));
-        pattern = pattern.replace(/M/g, `${jm}`);
-        pattern = pattern.replace(/DD/g, zeroLeading(`${jd}`));
-        pattern = pattern.replace(/D/g, `${jd}`);
-        pattern = pattern.replace(/dd/g, WEEKDAY_NAMES[this.dayOfWeekJalali()]);
-        pattern = pattern.replace(/d/g, WEEKDAY_SHORT_NAMES[this.dayOfWeekJalali()]);
+        const weekday = this.dayOfWeekJalali();
+        const hour12 = this.hour % 12 || 12;
 
-        pattern = pattern.replace(/HH/g, zeroLeading(`${this.hour}`));
-        pattern = pattern.replace(/H/g, `${this.hour}`);
+        const token = (t: string): string => {
+            switch (t) {
+                case "YYYY":
+                case "YYY":
+                    return `${jy}`;
+                case "YY":
+                    return `${jy}`.slice(2);
+                case "MMMM":
+                case "MMM":
+                    return MONTH_NAMES[jm - 1];
+                case "MM":
+                    return zeroLeading(`${jm}`);
+                case "M":
+                    return `${jm}`;
+                case "DD":
+                    return zeroLeading(`${jd}`);
+                case "D":
+                    return `${jd}`;
+                case "dd":
+                    return WEEKDAY_NAMES[weekday];
+                case "d":
+                    return WEEKDAY_SHORT_NAMES[weekday];
+                case "HH":
+                    return zeroLeading(`${this.hour}`);
+                case "H":
+                    return `${this.hour}`;
+                case "hh":
+                case "h":
+                    return zeroLeading(`${hour12}`);
+                case "mm":
+                    return zeroLeading(`${this.minute}`);
+                case "m":
+                    return `${this.minute}`;
+                case "ss":
+                    return zeroLeading(`${this.second}`);
+                case "s":
+                    return `${this.second}`;
+                case "a":
+                    return this.hour >= 12 ? "ب.ظ." : "ق.ظ.";
+                default:
+                    return t;
+            }
+        };
 
-        const hour12 = zeroLeading(`${this.hour % 12 || 12}`);
-        pattern = pattern.replace(/hh/g, hour12);
-        pattern = pattern.replace(/h/g, hour12);
-
-        pattern = pattern.replace(/mm/g, zeroLeading(`${this.minute}`));
-        pattern = pattern.replace(/m/g, `${this.minute}`);
-
-        pattern = pattern.replace(/ss/g, zeroLeading(`${this.second}`));
-        pattern = pattern.replace(/s/g, `${this.second}`);
-
-        pattern = pattern.replace(/a/g, this.hour >= 12 ? "ب.ظ." : "ق.ظ.");
-        return pattern;
+        // one pass over the pattern, longest token first, so replaced text is never scanned again;
+        // text in [brackets] is copied without the brackets, like dayjs format()
+        return pattern.replace(JALALI_FORMAT_TOKENS, (match: string, escaped?: string) =>
+            escaped !== undefined ? escaped : token(match),
+        );
     }
 
     /**
@@ -658,7 +703,7 @@ class DoDate {
      * @returns {DoDate} return new value with year provided
      */
     public setJalaliYear(year: number): DoDate {
-        return DoDate.fromJalali(year, this.monthJalali, this.dayJalali, this.hour, this.minute, this.second);
+        return this.withJalali(year, this.monthJalali, this.dayJalali);
     }
 
     /**
@@ -666,7 +711,7 @@ class DoDate {
      * @returns {DoDate} return new value with month provided
      */
     public setJalaliMonth(month: number): DoDate {
-        return DoDate.fromJalali(this.yearJalali, month, this.dayJalali, this.hour, this.minute, this.second);
+        return this.withJalali(this.yearJalali, month, this.dayJalali);
     }
 
     /**
@@ -711,10 +756,10 @@ class DoDate {
 
     /**
      * build a new DoDate on the given jalali date, keeping the current time.
-     * the day is clamped to the length of the target month.
+     * the day is clamped to the length of the target month (months outside 1-12 still roll over).
      */
     private withJalali(year: number, month: number, day: number): DoDate {
-        const safeDay = Math.min(day, jalaali.jalaaliMonthLength(year, month));
+        const safeDay = month >= 1 && month <= 12 ? Math.min(day, jalaali.jalaaliMonthLength(year, month)) : day;
         return DoDate.fromJalali(year, month, safeDay, this.hour, this.minute, this.second);
     }
 

@@ -6,9 +6,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `parse` and `parseJalali` read AM/PM with the `a` / `A` token (`am`, `pm`, `a.m.`, `p.m.`, `ق.ظ.`, `ب.ظ.`) and apply it to `hh` / `h`: `parse("2023-03-21 02:30 PM", "YYYY-MM-DD hh:mm A")` gives 14:30. The output of `formatJalali("... hh:mm a")` now parses back.
+- `parse` and `parseJalali` accept unpadded values for the one-letter tokens `M`, `D`, `H`, `h`, `m`, `s` (1 or 2 digits): `parseJalali("1402/1/5", "YYYY/M/D")` and `parseJalali("1402/10/5", "YYYY/M/D")` both work. Two-letter tokens still need exactly 2 digits (4 for `YYYY`).
+- `parse` and `parseJalali` skip `[escaped text]` in the pattern.
+- `formatJalali` supports `[escaped text]`, like dayjs `format()`: `"YYYY/MM/DD [at] HH:mm"` gives `"1402/01/01 at 14:30"`.
+
+### Fixed
+
+- `import DoDate from "@doolooper/dodate"` now works in native Node ES modules. It used to give an object, so users had to call `DoDate.default.now()`. The package has an `exports` map with an ES module entry point (`dist/index.mjs`, `dist/index.d.mts`); `require` is unchanged (`.default`), and `dist/*` deep imports still work.
+- `fromDate` and `getDate` copy the `Date`. Changing the `Date` passed in, or the one returned, used to change the `DoDate` and leave its getters out of sync.
+- `formatJalali` returns `"Invalid Date"` for an invalid value, like `format()`, instead of throwing.
+- `formatJalali` reads the pattern in a single pass instead of one replace per token. Token output is unchanged.
+- `setJalaliYear` and `setJalaliMonth` clamp the day to the target month, like `setYear` / `setMonth` and the Jalali `add*` methods. They used to roll over: `setJalaliYear(1404)` on 1403/12/30 gave 1405/01/01 (now 1404/12/29), and `setJalaliMonth(7)` on 1402/06/31 gave 1402/08/01 (now 1402/07/30). Months outside 1–12 still roll over into the next or previous year.
+- `parse` and `parseJalali` return an invalid `DoDate` when the input does not fit the pattern. They used to read characters by position and could return a wrong date, for example `parse("19/05/02", "DD/MM/YYYY")` gave 2002-05-19.
+- `parseJalali` with a 2-digit year (`YY`) could pick the wrong century in the first days of a Jalali year that starts one: just after Nowruz 1400, `"00/01/10"` parsed as 1300/01/10.
+
+### Changed
+
+- **Breaking:** requires Node.js 22 or later (`engines.node` is `>=22`). Node 20 reached end of life in April 2026. CI tests Node 22 and 24.
+- **Breaking:** `weekOfYearJalali()` uses Saturday-to-Friday weeks, matching `dayOfWeekJalali()` (Saturday = 0) and the Iranian calendar. Week 1 is the week that contains 1 Farvardin, and week 2 starts on the first Saturday after it. It used to count 7-day blocks from 1 Farvardin, so weeks started on whatever weekday the year began with: 1402/01/05 (a Saturday) was in week 1, now week 2. The last week of a year is 53, or 54 in a leap year that starts on a Friday.
+- The package now includes the MIT `LICENSE` file.
+- README notes that DoDate registers three dayjs plugins on the shared dayjs instance.
+- `package.json`: `repository.url` in the `git+https://` form npm expects (no more auto-correct warning on publish), plus `homepage`, `bugs` and more keywords.
+
+### Development
+
+- Releases are published from GitHub Actions when a `v*` tag is pushed (`.github/workflows/publish.yml`), using npm trusted publishing with provenance. `npm version` no longer pushes (`postversion` removed); the release steps are in `CONTRIBUTING.md`.
+- Dependabot config: weekly grouped npm and GitHub Actions update PRs.
+- CI also runs the tests in Asia/Tehran, America/Santiago and Pacific/Auckland, and checks coverage with c8 against minimums in `.c8rc.json`.
+- Tests for every public method; coverage minimums are lines/statements 99%, branches 98%, functions 100%.
+
 ### Security
 
-- Dev only: `overrides` force mocha's `glob` to `^14.0.6` and `minimatch` to `^11.0.8`, fixing three moderate advisories ([GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)). mocha 12.0.3 still asks for the unpatched `glob@^13` / `minimatch@^10`. The published package was not affected.
+- Dev only: `overrides` force mocha's `glob` to `^14.0.6` and `minimatch` to `^11.0.8`, fixing three moderate advisories ([GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)). mocha 12.0.3 still asks for the unpatched `glob@^13` / `minimatch@^10`. The published package was not affected. The same override covers c8's `test-exclude`.
 
 ## [0.2.0] - 2026-12-02
 

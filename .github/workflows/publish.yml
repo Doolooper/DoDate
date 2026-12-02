@@ -1,0 +1,54 @@
+name: Publish
+
+# Publishes the package to npm when a version tag (v1.2.3) is pushed.
+# Authentication uses npm trusted publishing (OIDC), so no npm token is stored in the repository;
+# npm adds a provenance statement automatically. One-time setup on npmjs.com: see CONTRIBUTING.md.
+
+on:
+    push:
+        tags: ["v*"]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: publish
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        name: Publish to npm
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write # lets npm get an OIDC token for trusted publishing
+        steps:
+            - uses: actions/checkout@v7
+
+            # trusted publishing needs npm 11.5.1 or later, which Node 24 ships with
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24.x
+                  registry-url: https://registry.npmjs.org
+                  cache: npm
+
+            - name: Check that the tag matches package.json
+              run: |
+                  version=$(node -p "require('./package.json').version")
+                  if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+                      echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+                      exit 1
+                  fi
+
+            # `npm ci` builds dist/ through `prepare`; `npm publish` runs `prepublishOnly` (tests, ESM test, lint)
+            - name: Install and build
+              run: npm ci
+
+            # prerelease versions (1.2.3-beta.1) go to the "next" dist-tag so they don't become "latest"
+            - name: Publish
+              run: |
+                  version=$(node -p "require('./package.json').version")
+                  case "$version" in
+                      *-*) npm publish --tag next ;;
+                      *) npm publish ;;
+                  esac

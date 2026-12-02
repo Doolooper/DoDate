@@ -1,0 +1,9 @@
+{
+    "include": ["src/**"],
+    "reporter": ["text", "lcov"],
+    "check-coverage": true,
+    "lines": 99,
+    "statements": 99,
+    "branches": 98,
+    "functions": 100
+}

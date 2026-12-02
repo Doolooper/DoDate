@@ -24,7 +24,7 @@ or
 yarn add @doolooper/dodate
 ```
 
-Requires Node.js 20 or later.
+Requires Node.js 22 or later.
 
 ## Quick start
 
@@ -53,12 +53,20 @@ DoDate.parse("2023-03-21 08:15", "YYYY-MM-DD HH:mm").formatJalali("YYYY-MM-DD HH
 JSON.stringify({ date: nowruz }); // '{"date":"2023-03-21T14:30:00.000"}'
 ```
 
+The default import works the same in TypeScript, bundlers and native Node ES modules. With CommonJS `require`, the class is on `.default`:
+
+```js
+const DoDate = require("@doolooper/dodate").default;
+```
+
 ## Conventions
 
 - **Months are 1-based** in every getter and in `fromJalali` (Farvardin = 1, January = 1).
 - **Gregorian vs Jalali:** methods without a suffix work on the Gregorian calendar; methods with `Jalali` in the name work on the Jalali calendar.
-- **Invalid input** (for example a string that does not match the pattern) does not throw. It returns a `DoDate` whose `isValid()` is `false` and whose getters return `0`.
+- **Invalid input** (for example a string that does not match the pattern) does not throw. It returns a `DoDate` whose `isValid()` is `false`, whose getters return `0`, and whose `format` / `formatJalali` return `"Invalid Date"`.
 - **Default pattern** for `parse`, `parseJalali` and `toString` is `YYYY-MM-DDTHH:mm:ss`.
+- **Immutable:** a `DoDate` keeps its own copy of the date. Changing the `Date` you passed to `fromDate`, or the one `getDate()` returns, does not change it.
+- **Shared dayjs:** when DoDate loads, it registers the dayjs `isLeapYear`, `weekOfYear` and `dayOfYear` plugins with `dayjs.extend`. If your app also uses dayjs and npm installs a single copy, `.isLeapYear()`, `.week()` and `.dayOfYear()` become available on your dayjs too. DoDate does not change the dayjs locale or any other setting.
 
 ## API
 
@@ -66,13 +74,13 @@ JSON.stringify({ date: nowruz }); // '{"date":"2023-03-21T14:30:00.000"}'
 
 The constructor is private; use one of these static methods.
 
-| Method                                                                          | Description                    |
-| ------------------------------------------------------------------------------- | ------------------------------ |
-| `DoDate.now(): DoDate`                                                          | Current date and time.         |
-| `DoDate.fromDate(date: Date): DoDate`                                           | Wrap an existing `Date`.       |
-| `DoDate.fromJalali(year, month, day, hour = 0, minute = 0, second = 0): DoDate` | Build from Jalali parts.       |
-| `DoDate.parse(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`           | Parse a Gregorian date string. |
-| `DoDate.parseJalali(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`     | Parse a Jalali date string.    |
+| Method                                                                          | Description                        |
+| ------------------------------------------------------------------------------- | ---------------------------------- |
+| `DoDate.now(): DoDate`                                                          | Current date and time.             |
+| `DoDate.fromDate(date: Date): DoDate`                                           | Wrap a copy of an existing `Date`. |
+| `DoDate.fromJalali(year, month, day, hour = 0, minute = 0, second = 0): DoDate` | Build from Jalali parts.           |
+| `DoDate.parse(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`           | Parse a Gregorian date string.     |
+| `DoDate.parseJalali(date: string, pattern = "YYYY-MM-DDTHH:mm:ss"): DoDate`     | Parse a Jalali date string.        |
 
 ### Static helpers
 
@@ -98,8 +106,9 @@ The constructor is private; use one of these static methods.
 
 Also:
 
-- `getDate(): Date` returns the underlying `Date`.
+- `getDate(): Date` returns a copy of the underlying `Date`.
 - `isValid(): boolean` returns `false` when the value could not be built from the input.
+- Weeks: `weekOfYear()` uses dayjs (weeks start on Sunday, and the last days of December can be week 1 of the next year). `weekOfYearJalali()` uses Saturday-to-Friday weeks: week 1 is the week that contains 1 Farvardin, so it can be shorter than 7 days, and the count does not wrap into the next year. The last week is 53, or 54 in a leap year that starts on a Friday (1399, 1416).
 
 ### Arithmetic
 
@@ -168,22 +177,32 @@ Each takes `(date: Date | DoDate, onlyDate = false)`. With `onlyDate = true` the
 | `s`           | second                                      | `9`             |
 | `a`           | AM/PM marker                                | `ق.ظ.` / `ب.ظ.` |
 
-Any other character is kept as is.
+To print text that contains token letters, put it in square brackets: `formatJalali("YYYY/MM/DD [at] HH:mm")` gives `"1402/01/01 at 14:30"` (without brackets, the `a` in `at` would print the AM/PM marker). Any other character is kept as is.
 
 #### Parsing tokens
 
-`parse` and `parseJalali` read values by their position in the pattern, so the input must have the same layout as the pattern (`"1402/01/05"` with `"YYYY/MM/DD"`, not `"1402/1/5"`).
+`parse` and `parseJalali` read the input from left to right along the pattern.
 
-| Part   | Tokens                                                |
-| ------ | ----------------------------------------------------- |
-| year   | `YYYY`, `YY` (2-digit years take the current century) |
-| month  | `MM`, `M`                                             |
-| day    | `DD`, `D`                                             |
-| hour   | `HH`, `H`, `hh`, `h`                                  |
-| minute | `mm`, `m`                                             |
-| second | `ss`, `s`                                             |
+| Part    | Tokens                                                                    |
+| ------- | ------------------------------------------------------------------------- |
+| year    | `YYYY` (4 digits), `YY` (2 digits, taking the current century)            |
+| month   | `MM` (2 digits), `M` (1 or 2 digits)                                      |
+| day     | `DD` (2 digits), `D` (1 or 2 digits)                                      |
+| hour    | `HH`, `hh` (2 digits), `H`, `h` (1 or 2 digits); `hh` / `h` use `a` / `A` |
+| minute  | `mm` (2 digits), `m` (1 or 2 digits)                                      |
+| second  | `ss` (2 digits), `s` (1 or 2 digits)                                      |
+| AM / PM | `a`, `A`: `am`, `pm`, `a.m.`, `p.m.` (any case), `ق.ظ.`, `ب.ظ.`           |
 
-Year, month and day are required; time parts default to `0`.
+- Use the one-letter tokens for values that may not be padded: `"1402/1/5"` and `"1402/10/5"` both parse with `"YYYY/M/D"`.
+- Every other pattern character, and `[escaped text]`, skips one input character per character, whatever it is. So the default pattern `YYYY-MM-DDTHH:mm:ss` also reads `"2023-03-21 14:30:00"`.
+- Year, month and day are required. If the input ends before the pattern does, the remaining time parts are `0` (`"2023-03-21"` parses with the default pattern).
+- Input that does not fit the pattern (letters where digits should be, `"2023/3/21"` with `"YYYY/MM/DD"`) gives an invalid `DoDate`.
+- Without `a` / `A`, `hh` and `h` are read as they are, like `HH`.
+
+```ts
+DoDate.parse("2023-03-21 02:30 PM", "YYYY-MM-DD hh:mm A").format("HH:mm"); // "14:30"
+DoDate.parseJalali("1402/1/5 8:15 ب.ظ.", "YYYY/M/D h:mm a").formatJalali("YYYY/MM/DD HH:mm"); // "1402/01/05 20:15"
+```
 
 ## Development
 
@@ -199,4 +218,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the release steps and [CHANGELOG.md](
 
 ## License
 
-MIT
+[MIT](LICENSE)
