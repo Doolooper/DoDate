@@ -551,3 +551,86 @@ describe("formatJalali literal text", () => {
         expect(invalid.format("YYYY/MM/DD")).to.eq("Invalid Date");
     });
 });
+
+describe("now", () => {
+    it("should return the current date and time", () => {
+        const before = Date.now();
+        const d = DoDate.now();
+        const after = Date.now();
+        expect(d.isValid()).to.eq(true);
+        expect(d.getDate().getTime()).to.be.within(before, after);
+    });
+});
+
+describe("leap year on an instance", () => {
+    it("isLeapYear should check the Gregorian year of the value", () => {
+        expect(DoDate.fromDate(new Date(2024, 5, 1)).isLeapYear()).to.eq(true);
+        expect(DoDate.fromDate(new Date(2023, 5, 1)).isLeapYear()).to.eq(false);
+    });
+    it("isLeapYearJalali should check the Jalali year of the value", () => {
+        expect(DoDate.fromJalali(1403, 6, 1).isLeapYearJalali()).to.eq(true);
+        expect(DoDate.fromJalali(1402, 6, 1).isLeapYearJalali()).to.eq(false);
+    });
+});
+
+describe("gregorian setters", () => {
+    const d = DoDate.fromDate(new Date(2023, 2, 21, 10, 20, 30));
+    it("setYear should change only the year", () => {
+        expect(d.setYear(2025).getDate()).to.eql(new Date(2025, 2, 21, 10, 20, 30));
+    });
+    it("setYear should clamp Feb 29 in a common year", () => {
+        expect(
+            DoDate.fromDate(new Date(2024, 1, 29))
+                .setYear(2023)
+                .getDate(),
+        ).to.eql(new Date(2023, 1, 28));
+    });
+    it("setHour, setMinute and setSecond should change only that part", () => {
+        expect(d.setHour(23).getDate()).to.eql(new Date(2023, 2, 21, 23, 20, 30));
+        expect(d.setMinute(5).getDate()).to.eql(new Date(2023, 2, 21, 10, 5, 30));
+        expect(d.setSecond(59).getDate()).to.eql(new Date(2023, 2, 21, 10, 20, 59));
+    });
+    it("setters should return a new value", () => {
+        d.setYear(2000);
+        d.setHour(1);
+        expect(d.getDate()).to.eql(new Date(2023, 2, 21, 10, 20, 30));
+    });
+});
+
+describe("jalali setters", () => {
+    const d = DoDate.fromJalali(1402, 6, 15, 10, 20, 30);
+    const f = (x: DoDate) => x.formatJalali("YYYY/MM/DD HH:mm:ss");
+    it("setJalaliYear, setJalaliMonth and setJalaliDay should change only that part and keep the time", () => {
+        expect(f(d.setJalaliYear(1405))).to.eq("1405/06/15 10:20:30");
+        expect(f(d.setJalaliMonth(11))).to.eq("1402/11/15 10:20:30");
+        expect(f(d.setJalaliDay(3))).to.eq("1402/06/03 10:20:30");
+    });
+    it("setJalaliDay past the end of the month should roll over, like setDay", () => {
+        expect(f(DoDate.fromJalali(1402, 7, 1).setJalaliDay(31))).to.eq("1402/08/01 00:00:00");
+    });
+});
+
+describe("formatJalali single-letter tokens", () => {
+    it("should print unpadded values", () => {
+        const d = DoDate.fromJalali(1402, 1, 5, 9, 7, 3);
+        expect(d.formatJalali("YY M D H m s h")).to.eq("02 1 5 9 7 3 09");
+    });
+});
+
+describe("two-digit years", () => {
+    const realNow = Date.now;
+    const at = (date: Date) => {
+        Date.now = () => date.getTime();
+    };
+    afterEach(() => {
+        Date.now = realNow;
+    });
+    it("parse should take the century from the current Gregorian year", () => {
+        at(new Date(2026, 11, 2));
+        expect(DoDate.parse("23-03-21", "YY-MM-DD").getDate()).to.eql(new Date(2023, 2, 21));
+    });
+    it("parseJalali should take the century from the current Jalali year", () => {
+        at(new Date(2026, 11, 2)); // 1405/09/11
+        expect(DoDate.parseJalali("02/01/01", "YY/MM/DD").formatJalali("YYYY/MM/DD")).to.eq("1402/01/01");
+    });
+});
