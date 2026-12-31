@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Jalali day, month and year arithmetic and setters now keep milliseconds. For example, `addJalaliDays(0)` used to change `10:20:30.789` to `10:20:30.000`.
 - `import DoDate from "@doolooper/dodate"` now works in native Node ES modules. It used to give an object, so users had to call `DoDate.default.now()`. The package has an `exports` map with an ES module entry point (`dist/index.mjs`, `dist/index.d.mts`); `require` is unchanged (`.default`), and `dist/*` deep imports still work.
 - `fromDate` and `getDate` copy the `Date`. Changing the `Date` passed in, or the one returned, used to change the `DoDate` and leave its getters out of sync.
 - `formatJalali` returns `"Invalid Date"` for an invalid value, like `format()`, instead of throwing.
