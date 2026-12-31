@@ -653,6 +653,31 @@ describe("gregorian setters", () => {
     });
 });
 
+describe("Jalali date changes with milliseconds", () => {
+    const input = new Date(2023, 2, 21, 10, 20, 30, 789);
+    const d = DoDate.fromDate(input);
+
+    it("should keep the same instant when adding or subtracting zero", () => {
+        for (const result of [
+            d.addJalaliDays(0),
+            d.subJalaliDays(0),
+            d.addJalaliMonths(0),
+            d.subJalaliMonths(0),
+            d.addJalaliYears(0),
+            d.subJalaliYears(0),
+        ]) {
+            expect(result.isEqual(d)).to.eq(true);
+        }
+    });
+
+    it("should keep the full time when setting a different day, month or year", () => {
+        expect(d.setJalaliDay(2).getDate()).to.eql(new Date(2023, 2, 22, 10, 20, 30, 789));
+        expect(d.setJalaliMonth(2).getDate()).to.eql(new Date(2023, 3, 21, 10, 20, 30, 789));
+        expect(d.setJalaliYear(1403).getDate()).to.eql(new Date(2024, 2, 20, 10, 20, 30, 789));
+        expect(d.getDate()).to.eql(input);
+    });
+});
+
 describe("jalali setters", () => {
     const d = DoDate.fromJalali(1402, 6, 15, 10, 20, 30);
     const f = (x: DoDate) => x.formatJalali("YYYY/MM/DD HH:mm:ss");

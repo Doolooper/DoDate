@@ -2,8 +2,8 @@
     "include": ["src/**"],
     "reporter": ["text", "lcov"],
     "check-coverage": true,
-    "lines": 99,
-    "statements": 99,
-    "branches": 98,
+    "lines": 99.5,
+    "statements": 99.5,
+    "branches": 98.5,
     "functions": 100
 }

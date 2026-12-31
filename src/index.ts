@@ -65,12 +65,24 @@ class DoDate {
         minute: number = 0,
         second: number = 0,
     ): DoDate {
+        return DoDate.createJalali(year, month, day, hour, minute, second, 0);
+    }
+
+    private static createJalali(
+        year: number,
+        month: number,
+        day: number,
+        hour: number,
+        minute: number,
+        second: number,
+        millisecond: number,
+    ): DoDate {
         if (![year, month, day].every(Number.isFinite)) {
             return new DoDate(new Date(NaN));
         }
         try {
             const x = jalaali.toGregorian(year, month, day);
-            return new DoDate(new Date(x.gy, x.gm - 1, x.gd, hour, minute, second));
+            return new DoDate(new Date(x.gy, x.gm - 1, x.gd, hour, minute, second, millisecond));
         } catch {
             // jalaali-js throws a RangeError for years outside -61..3177
             return new DoDate(new Date(NaN));
@@ -420,7 +432,7 @@ class DoDate {
         const jd = jalaali.j2d(this.yearJalali, this.monthJalali, this.dayJalali);
         const newDay = jd + days;
         const newDate = jalaali.d2j(newDay);
-        return DoDate.fromJalali(newDate.jy, newDate.jm, newDate.jd, this.hour, this.minute, this.second);
+        return this.withJalaliTime(newDate.jy, newDate.jm, newDate.jd);
     }
 
     /**
@@ -431,7 +443,7 @@ class DoDate {
         const jd = jalaali.j2d(this.yearJalali, this.monthJalali, this.dayJalali);
         const newDay = jd - days;
         const newDate = jalaali.d2j(newDay);
-        return DoDate.fromJalali(newDate.jy, newDate.jm, newDate.jd, this.hour, this.minute, this.second);
+        return this.withJalaliTime(newDate.jy, newDate.jm, newDate.jd);
     }
 
     /**
@@ -719,7 +731,7 @@ class DoDate {
      * @returns {DoDate} return new value with day provided
      */
     public setJalaliDay(day: number): DoDate {
-        return DoDate.fromJalali(this.yearJalali, this.monthJalali, day, this.hour, this.minute, this.second);
+        return this.withJalaliTime(this.yearJalali, this.monthJalali, day);
     }
 
     /**
@@ -754,13 +766,19 @@ class DoDate {
         return this.toString();
     }
 
+    private withJalaliTime(year: number, month: number, day: number): DoDate {
+        // Invalid dates use zero for the cached time fields too.
+        const ms = this.date.getMilliseconds() || 0;
+        return DoDate.createJalali(year, month, day, this.hour, this.minute, this.second, ms);
+    }
+
     /**
      * build a new DoDate on the given jalali date, keeping the current time.
      * the day is clamped to the length of the target month (months outside 1-12 still roll over).
      */
     private withJalali(year: number, month: number, day: number): DoDate {
         const safeDay = month >= 1 && month <= 12 ? Math.min(day, jalaali.jalaaliMonthLength(year, month)) : day;
-        return DoDate.fromJalali(year, month, safeDay, this.hour, this.minute, this.second);
+        return this.withJalaliTime(year, month, safeDay);
     }
 
     /**
